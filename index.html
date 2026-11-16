@@ -1197,7 +1197,7 @@
                     <span class="glitch" data-text="PARIKH">PARIKH</span>
                 </h1>
                 <p class="hero-subtitle">
-                    Incoming M.S.E. Robotics @ Penn GRASP | Control Systems Software Engineer | Robotics &amp; RL
+                    M.S.E. Robotics @ Penn GRASP | Robotics Researcher, xLAB &amp; ModLab | Controls, Robot Learning &amp; ML Systems
                 </p>
                 <p class="hero-tagline">
                     // BUILDING AUTONOMOUS SYSTEMS FOR TOMORROW
@@ -1225,12 +1225,12 @@
                 <div class="stat-label">Latency Reduced</div>
             </div>
             <div class="stat-panel">
-                <div class="stat-value">90%</div>
-                <div class="stat-label">ML Accuracy</div>
+                <div class="stat-value">8.8×</div>
+                <div class="stat-label">Lower MPC Tracking Error</div>
             </div>
             <div class="stat-panel">
-                <div class="stat-value">100K+</div>
-                <div class="stat-label">Data Points/Sec</div>
+                <div class="stat-value">−19%</div>
+                <div class="stat-label">Quadruped Lap Time</div>
             </div>
         </div>
     </section>
@@ -1263,7 +1263,7 @@
 
     <!-- Experience Timeline -->
     <section class="experience-section">
-        <h2 class="section-title">PROFESSIONAL TIMELINE</h2>
+        <h2 class="section-title">RESEARCH &amp; PROFESSIONAL TIMELINE</h2>
         <div class="experience-timeline">
             <!-- Experience items will be populated -->
         </div>
@@ -1526,14 +1526,14 @@
 
         // SKILL GAME VISUALIZATION
         const skills = [
-            { name: 'C++/Python', icon: '💻', level: 'EXPERT', x: 20, y: 15, projects: ['Humanoid Robot', 'Control Systems', 'Autonomous Nav'] },
-            { name: 'ROS/Gazebo', icon: '🤖', level: 'EXPERT', x: 50, y: 10, projects: ['Humanoid Robot', 'Autonomous Nav', 'Motion Planning'] },
-            { name: 'TensorFlow', icon: '🧠', level: 'ADVANCED', x: 80, y: 15, projects: ['ML Predictive Engine', 'Search Algorithm'] },
-            { name: 'Docker/K8s', icon: '🐳', level: 'EXPERT', x: 35, y: 45, projects: ['ML Predictive Engine', 'Control Systems'] },
-            { name: 'Qt/QML', icon: '⚡', level: 'EXPERT', x: 65, y: 45, projects: ['Control Systems'] },
-            { name: 'Embedded Linux', icon: '🐧', level: 'ADVANCED', x: 20, y: 75, projects: ['Control Systems', 'Solar Robot'] },
-            { name: 'Java/SQL', icon: '☕', level: 'ADVANCED', x: 50, y: 80, projects: ['Hospital Management', 'Ekotrope'] },
-            { name: 'ML Pipelines', icon: '📊', level: 'EXPERT', x: 80, y: 75, projects: ['ML Predictive Engine'] }
+            { name: 'C++/Python', icon: '💻', level: 'EXPERT', x: 20, y: 15, projects: ['xLAB Quadrupeds', 'Bridge12 Control System', 'HURON Humanoid'] },
+            { name: 'ROS 1/ROS 2', icon: '🤖', level: 'EXPERT', x: 50, y: 10, projects: ['xLAB Quadrupeds', 'HURON Humanoid', 'Autonomous Nav'] },
+            { name: 'PyTorch/RL', icon: '🧠', level: 'ADVANCED', x: 80, y: 15, projects: ['GazeGait', 'Quadruped Locomotion', 'Neural Pong', 'Transformer Pretraining'] },
+            { name: 'MPC/Controls', icon: '🎯', level: 'ADVANCED', x: 35, y: 45, projects: ['Clip2Contact', 'xLAB Path Following', 'HURON Humanoid'] },
+            { name: 'MuJoCo/Isaac Lab', icon: '⚡', level: 'ADVANCED', x: 65, y: 45, projects: ['Clip2Contact', 'GazeGait', 'Quadruped Locomotion'] },
+            { name: 'Embedded/Zephyr', icon: '🐧', level: 'ADVANCED', x: 20, y: 75, projects: ['ModLab 360 Camera', 'Bridge12 Control System'] },
+            { name: 'LLMs/Agents', icon: '🧩', level: 'ADVANCED', x: 50, y: 80, projects: ['Agent Harness', 'LoRA Fine-Tuning', 'LLM Quantization'] },
+            { name: 'ML Systems', icon: '📊', level: 'ADVANCED', x: 80, y: 75, projects: ['Two-Tower Recommender', 'LLM Quantization', 'VITA'] }
         ];
 
         const skillTreeContainer = document.getElementById('skill-tree');
@@ -1729,32 +1729,94 @@
             canvas.dispatchEvent(mouseEvent);
         });
 
-        // Populate Projects (shortened for brevity - include all 8)
+        // Populate Projects
         const projectsData = [
             {
                 id: '01',
+                title: 'CLIP2CONTACT — CONTACT-IMPLICIT MPC FOR HUMANOIDS',
+                date: 'OCT 2026 - PRESENT',
+                desc: 'Whole-body contact-implicit MPC for the 29-joint Unitree G1 in MuJoCo (team of 3). I built the evaluation and visualization pipeline: model registry, standard trajectory format, multi-seed sweeps, live 3D viewer, and success, tracking-error, foot-slip and jerk metrics. Integrated a pretrained RL policy as a baseline through onnxruntime. Our MPC reached 9/9 success with about 8.8× lower tracking error than the baselines.',
+                tech: ['MUJOCO', 'MPC', 'ILQR', 'ONNXRUNTIME', 'PYTHON']
+            },
+            {
+                id: '02',
                 title: 'GAZEGAIT — ACTIVE PERCEPTION',
                 date: 'APR 2026 - PRESENT',
                 desc: 'A quadruped whose pan-tilt depth camera is policy-controlled: a single recurrent policy outputs joint targets and gaze rate commands, so the robot learns where to look while learning how to walk. Driven by an information-gain intrinsic reward grounded in a terrain-predictor\'s error on future foothold heights. Evaluated with foothold anticipation distance, saccade–gait phase locking, and gaze–terrain mutual information.',
                 tech: ['ISAAC LAB', 'PYTORCH', 'RSL-RL']
             },
             {
-                id: '02',
+                id: '03',
                 title: 'QUADRUPED LOCOMOTION · DEEP RL',
-                date: 'NOV 2025 - PRESENT',
+                date: 'NOV 2025 - MAR 2026',
                 desc: 'Four PPO locomotion policies on ANYmal-C across 4,096 parallel environments and a flat/slope/stairs terrain curriculum. Leave-one-out reward ablation quantifying the reward–behavior gap: removing foot slip raised reward +32.6% while halving walking distance; terrain clearance was most valuable at −20.2% task return when removed.',
                 tech: ['ISAAC LAB', 'RSL-RL', 'PPO'],
                 repo: 'https://github.com/rkparikh77/isaac-lab-locomotion'
             },
             {
-                id: '03',
+                id: '04',
+                title: 'TRANSFORMER PRETRAINING FROM SCRATCH',
+                date: 'SEP 2026 - NOV 2026',
+                desc: 'Pretrained a 27M-parameter transformer to 1.326 validation bits per character on a corpus built from 92 books. A per-book diagnostic caught a contaminated held-out set: a dictionary scoring 3.87 bits per character against 1.3–1.5 for everything else.',
+                tech: ['PYTORCH', 'TRANSFORMERS', 'LANGUAGE MODELING']
+            },
+            {
+                id: '05',
+                title: 'NEURAL PONG — LEARNED WORLD MODEL',
+                date: 'NOV 2026',
+                desc: 'A 2.4M-parameter network that is the game: it draws every next frame from the last four frames and the key pressed, with no game code running. Stays in sync with the real game for 2,900+ frames (97 s) in 69% of unseen games. Compared plain, noise-augmented and self-forced training.',
+                tech: ['WORLD MODELS', 'PYTORCH', 'U-NET', 'SIMULATION'],
+                repo: 'https://github.com/rkparikh77/neural-pong'
+            },
+            {
+                id: '06',
+                title: 'LLM QUANTIZATION FROM SCRATCH',
+                date: 'NOV 2026',
+                desc: 'Group-wise 3/4/8-bit weight quantization and GPTQ implemented from scratch. Shrinks Qwen3-0.6B 3.55× with a 7% perplexity increase, against 41% for naive rounding at the same size. The packed 4-bit file reloads to the identical score.',
+                tech: ['QUANTIZATION', 'GPTQ', 'ON-DEVICE INFERENCE', 'NUMPY', 'PYTORCH'],
+                repo: 'https://github.com/rkparikh77/quantize-from-scratch'
+            },
+            {
+                id: '07',
+                title: 'SANDBOXED CODING-AGENT HARNESS',
+                date: 'NOV 2026',
+                desc: 'A coding agent in under 400 lines of Python: tool loop, path jail, OS-level sandbox and a verification gate that re-runs the tests when the model claims it is done. Benchmarked local LLMs on bug-fix tasks graded by hidden tests; the gate raised gpt-oss-20b from 6/8 to 7/8 solved.',
+                tech: ['LLM AGENTS', 'TOOL USE', 'SANDBOXING', 'EVALUATION'],
+                repo: 'https://github.com/rkparikh77/agent-harness'
+            },
+            {
+                id: '08',
+                title: 'TWO-TOWER RECOMMENDER ON KUAIREC',
+                date: 'NOV 2026',
+                desc: 'Two-tower retrieval model trained on 10.3M real short-video interactions. Reaches 27.5% Recall@50 on fully observed users against 23.3% for popularity, and shows that the standard logged-data metric ranks the candidate models in nearly the reverse order of the ground truth.',
+                tech: ['RECOMMENDER SYSTEMS', 'PYTORCH', 'RETRIEVAL', 'OFFLINE EVALUATION'],
+                repo: 'https://github.com/rkparikh77/two-tower-kuairec'
+            },
+            {
+                id: '09',
+                title: 'LORA FINE-TUNING: 0.6B MODEL VS GPT',
+                date: 'NOV 2026',
+                desc: 'Fine-tuned Qwen3-0.6B with LoRA on Banking77 to 93.5% accuracy over 77 intents, against 83.3% for zero-shot gpt-oss-20b, a 35× larger model. Runs on-device at 85 ms per message, with calibrated confidence and a small-model-first cascade.',
+                tech: ['LORA', 'FINE-TUNING', 'MLX', 'LLM EVALUATION'],
+                repo: 'https://github.com/rkparikh77/tiny-beats-gpt'
+            },
+            {
+                id: '10',
+                title: 'VITA — ASTRONAUT HEALTH MONITORING',
+                date: 'NASA SPACE APPS 2026',
+                desc: 'Health monitoring software for long-duration missions, built on real NASA data: 21 health indicators across the five spaceflight hazards, a 250 Hz live telemetry monitor with on-device arrhythmia detection, comms-delay-aware escalation from ISS to Mars, and a 3D habitat emergency simulator.',
+                tech: ['NASA OPEN DATA', 'REAL-TIME TELEMETRY', '3D SIMULATION', 'LLM TOOLS'],
+                repo: 'https://github.com/rkparikh77/vita-astronaut-health'
+            },
+            {
+                id: '11',
                 title: 'HURON — BIPEDAL HUMANOID',
                 date: 'AUG 2022 - MAY 2023',
                 desc: 'Senior capstone. Led a 12-person team and owned the controls stack — foot-force stability-margin analysis and IK gait generation with ZMP feedback, sub-50 ms reactive balance on hardware. Secured $15,000 in prototype funding.',
                 tech: ['C++', 'ROS', 'GAZEBO']
             },
             {
-                id: '04',
+                id: '12',
                 title: 'MOTIONMD — GAIT ANALYSIS',
                 date: '2024',
                 desc: 'Markerless clinical gait analysis: a monocular video pipeline extracting clinically meaningful gait metrics, with automated reporting and failure-mode evaluation across occlusion, viewpoint, and lighting.',
@@ -1762,14 +1824,21 @@
                 repo: 'https://github.com/rkparikh77/motionmd'
             },
             {
-                id: '05',
+                id: '13',
+                title: 'HAND-GESTURE ROBOT CONTROL',
+                date: '2024',
+                desc: 'Real-time pipeline mapping MediaPipe hand landmarks to control signals, exploring vision as a teleoperation interface.',
+                tech: ['PYTHON', 'MEDIAPIPE', 'OPENCV', 'TELEOPERATION']
+            },
+            {
+                id: '14',
                 title: 'AUTONOMOUS ROBOT NAVIGATION',
                 date: '2021',
                 desc: 'Full autonomy stack: SLAM, particle-filter localization, A*/move_base planning, Kalman-filtered LiDAR–odometry fusion.',
                 tech: ['C++', 'ROS', 'LIDAR']
             },
             {
-                id: '06',
+                id: '15',
                 title: 'PREDICTIVE ML ENGINE',
                 date: 'SEPT 2024 - PRESENT',
                 desc: 'End-to-end pipeline achieving 90% directional accuracy for stock market forecasting using LSTM networks. Implemented data preprocessing, training workflows, and interactive visualizations. Deployed via Docker containers with real-time REST API inference capabilities.',
@@ -1777,35 +1846,35 @@
                 repo: 'https://github.com/rkparikh77/stock-market-prediction'
             },
             {
-                id: '07',
+                id: '16',
                 title: 'HOSPITAL MANAGEMENT',
                 date: 'JAN 2021 - MAR 2021',
                 desc: 'Architected full-stack application with OAuth 2.0 authentication, role-based access control, and Google Maps API for indoor navigation with floor-level accuracy. Led team of 12 developers.',
                 tech: ['JAVA', 'SQL', 'REST API', 'OAUTH 2.0', 'GOOGLE MAPS']
             },
             {
-                id: '08',
+                id: '17',
                 title: 'MOTION PLANNING',
                 date: 'AUG 2021 - OCT 2021',
                 desc: 'Developed color-sorting algorithm utilizing computer vision achieving 100% accuracy. Implemented trajectory generation through forward and inverse kinematics using OOP in C++ and MATLAB.',
                 tech: ['C++', 'MATLAB', 'CV', 'KINEMATICS']
             },
             {
-                id: '09',
+                id: '18',
                 title: 'AI PATHFINDING',
                 date: 'JAN 2021 - MAR 2021',
                 desc: 'Implemented advanced search algorithms including Iterative Deepening Search, A*, Hill-Climbing, and Genetic Search to solve Heavy Queens Chess problem.',
                 tech: ['JAVA', 'PYTHON', 'A*', 'GENETIC ALGO']
             },
             {
-                id: '10',
+                id: '19',
                 title: 'SOLAR PANEL ROBOT',
                 date: 'JAN 2020 - MAR 2020',
                 desc: 'Designed autonomous robot to replace solar collector panels achieving 100% reliability in control, dynamics, and mechanical design tests.',
                 tech: ['C', 'C++', 'CONTROLS', 'SENSORS']
             },
             {
-                id: '11',
+                id: '20',
                 title: 'EMOTICON COMPILER',
                 date: 'JAN 2020 - FEB 2020',
                 desc: 'Developed emoticon programming language using large language models to articulate content through emojis. Competed at WPI Hackathon with 20 teams.',
@@ -1825,6 +1894,7 @@
                 <div class="project-tech">
                     ${project.tech.map(t => `<span class="tech-chip">${t}</span>`).join('')}
                 </div>
+                ${project.demo ? `<a class="project-repo" href="${project.demo}" target="_blank" rel="noopener">PLAY LIVE DEMO ↗</a>` : ''}
                 ${project.repo ? `<a class="project-repo" href="${project.repo}" target="_blank" rel="noopener">VIEW REPOSITORY ↗</a>` : ''}
             `;
             projectsGrid.appendChild(panel);
@@ -1833,12 +1903,34 @@
         // Populate Experience
         const experienceData = [
             {
-                date: 'FALL 2026 - 2028 (EXPECTED)',
-                title: 'M.S.E. Robotics — Incoming',
-                company: 'University of Pennsylvania • GRASP Lab',
+                date: 'SEPTEMBER 2026 - PRESENT',
+                title: 'Robotics Researcher — DEEP Robotics X30 Pro & M20 Quadrupeds',
+                company: 'xLAB: Safe Autonomous Systems Lab • Prof. Rahul Mangharam • University of Pennsylvania',
                 points: [
-                    'Incoming M.S.E. Robotics student, GRASP Laboratory',
-                    'Program begins Fall 2026 • Expected 2028'
+                    'Built a lossless rosbag replay tool and Dockerized ROS 1/ROS 2 stacks so the full robot stack can be tested on real recorded sensor data, after tracing the velocity-command path across the 50 kg robot\'s three onboard computers',
+                    'Removed false braking caused by 6 m/s odometry spikes with median-filtered speed estimation',
+                    'Cut failures under CPU load from 3/24 to 0/24 laps by reproducing a classifier bug in a 72-lap seeded soak test',
+                    'Cut lap time 19% and stops from 8 to 0 with a new path follower, deployed on the real robot in watch-only mode behind safety interlocks, with 28 automated tests'
+                ]
+            },
+            {
+                date: 'SEPTEMBER 2026 - PRESENT',
+                title: 'Robotics Researcher — Tiny UAV 360° Camera',
+                company: 'Modular Robotics Lab (ModLab) • Prof. Mark Yim • University of Pennsylvania',
+                points: [
+                    'Cut image brightness variation from 14% to 0.8% by characterizing 120 Hz lighting flicker on hardware and adding a dual-exposure scheme in Zephyr RTOS firmware (C, Arm Cortex-M33)',
+                    'Moved firmware to a time-synchronized 40 Hz absolute-time schedule so samples are evenly spaced with no accumulated drift',
+                    'Added dark-level measurement for a 128-pixel line sensor (12-bit ADC)',
+                    'One-command build, flash and view scripts plus setup and wiring documentation'
+                ]
+            },
+            {
+                date: 'AUGUST 2026 - MAY 2028 (EXPECTED)',
+                title: 'M.S.E. Robotics',
+                company: 'University of Pennsylvania • GRASP Laboratory',
+                points: [
+                    'Coursework: Control and Optimization (iLQR, direct collocation, trajectory optimization in Drake), Machine Perception, Principles of Deep Learning',
+                    'Seeking a Summer 2027 robotics internship (May - August 2027)'
                 ]
             },
             {
@@ -1846,12 +1938,12 @@
                 title: 'Control Systems Software Engineer',
                 company: 'Bridge12 Technologies • Natick, MA',
                 points: [
-                    'Co-lead multithreaded control software development using Qt, C++, Python, and QML',
-                    'Built custom Linux distributions for NVIDIA Jetson using Yocto Project',
-                    'Optimized network latency by 70% using ZeroMQ (5s → <1.5s)',
-                    'Developed ML algorithm processing 100,000+ data points in <75ms',
-                    'Cross-platform Android/iOS development with networking protocols',
-                    'Deploy systems at customer sites with live testing and debugging'
+                    'Shipped a 47,000-line real-time C++ system on Linux coordinating 8+ sensors and actuators, in daily use by non-engineers at 5+ research sites',
+                    'Cut closed-loop latency 70% (5.0 s to 1.5 s) with asynchronous ZeroMQ messaging and Kalman-filtered state estimation',
+                    'Cut debugging time about 50% with logging, telemetry and instrumentation across FPGA, firmware and application layers',
+                    'Built custom Linux distributions for NVIDIA Jetson using the Yocto Project',
+                    'Search-and-track over 100,000+ data points in under 75 ms',
+                    'Led on-site deployment and operator training'
                 ]
             },
             {
@@ -1870,8 +1962,8 @@
                 title: 'Dual B.S. Robotics Engineering & Computer Science',
                 company: 'Worcester Polytechnic Institute',
                 points: [
-                    'Graduated with distinction • GPA: 4.0/4.0',
-                    'Dean\'s List (All Semesters) | Presidential Scholarship',
+                    'Graduated with distinction • GPA: 3.8/4.0',
+                    'Dean\'s List | Presidential Scholarship',
                     'UPE Honor Society | Rho Beta Epsilon | SWEET Fellowship'
                 ]
             }
@@ -1899,6 +1991,24 @@
 
         // Populate Certifications
         const certsData = [
+            {
+                badge: '🚀',
+                title: 'NASA Space Apps Challenge 2026',
+                issuer: 'NASA • 2026',
+                desc: 'Built VITA, health monitoring software for astronauts on long-duration missions, on real NASA open data.'
+            },
+            {
+                badge: '🎓',
+                title: 'Google Cloud - Generative AI Leader',
+                issuer: 'Google Cloud',
+                desc: 'Google Cloud certification in generative AI.'
+            },
+            {
+                badge: '🎓',
+                title: 'IBM - Machine Learning with Python',
+                issuer: 'IBM',
+                desc: 'IBM certificate in machine learning with Python.'
+            },
             {
                 badge: '🏆',
                 title: 'J.P. Morgan - Software Engineering',
