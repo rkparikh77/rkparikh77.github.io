@@ -1772,13 +1772,22 @@
             },
             {
                 id: '06',
+                title: 'VISION TRANSFORMER FROM SCRATCH',
+                date: 'DEC 2026',
+                desc: 'A Vision Transformer written from scratch in PyTorch (82.8% on CIFAR-10) benchmarked against a same-size ResNet on accuracy, data efficiency and robustness to corrupted images: the ViT kept about 2x the ResNet\'s accuracy under heavy blur and pixelation. A fine-tuned ImageNet-21k ViT-Small reaches 98.6%. Runs in the browser with layer-by-layer attention maps.',
+                tech: ['VISION TRANSFORMERS', 'PYTORCH', 'ROBUSTNESS', 'ONNX RUNTIME WEB', 'TIMM'],
+                repo: 'https://github.com/rkparikh77/vit-from-scratch',
+                demo: 'vit-from-scratch/'
+            },
+            {
+                id: '07',
                 title: 'TRANSFORMER PRETRAINING FROM SCRATCH',
                 date: 'SEP 2026 - NOV 2026',
                 desc: 'Pretrained a 27M-parameter transformer to 1.326 validation bits per character on a corpus built from 92 books. A per-book diagnostic caught a contaminated held-out set: a dictionary scoring 3.87 bits per character against 1.3–1.5 for everything else.',
                 tech: ['PYTORCH', 'TRANSFORMERS', 'LANGUAGE MODELING']
             },
             {
-                id: '07',
+                id: '08',
                 title: 'NEURAL PONG — LEARNED WORLD MODEL',
                 date: 'NOV 2026',
                 desc: 'A 2.4M-parameter network that is the game: it draws every next frame from the last four frames and the key pressed, with no game code running. Stays in sync with the real game for 2,900+ frames (97 s) in 69% of unseen games. Compared plain, noise-augmented and self-forced training.',
@@ -1787,7 +1796,7 @@
                 demo: 'neural-pong/'
             },
             {
-                id: '08',
+                id: '09',
                 title: 'LLM QUANTIZATION FROM SCRATCH',
                 date: 'NOV 2026',
                 desc: 'Group-wise 3/4/8-bit weight quantization and GPTQ implemented from scratch. Shrinks Qwen3-0.6B 3.55× with a 7% perplexity increase, against 41% for naive rounding at the same size. The packed 4-bit file reloads to the identical score.',
@@ -1795,7 +1804,7 @@
                 repo: 'https://github.com/rkparikh77/quantize-from-scratch'
             },
             {
-                id: '09',
+                id: '10',
                 title: 'SANDBOXED CODING-AGENT HARNESS',
                 date: 'NOV 2026',
                 desc: 'A coding agent in under 400 lines of Python: tool loop, path jail, OS-level sandbox and a verification gate that re-runs the tests when the model claims it is done. Benchmarked local LLMs on bug-fix tasks graded by hidden tests; the gate raised gpt-oss-20b from 6/8 to 7/8 solved.',
@@ -1803,7 +1812,7 @@
                 repo: 'https://github.com/rkparikh77/agent-harness'
             },
             {
-                id: '10',
+                id: '11',
                 title: 'TWO-TOWER RECOMMENDER ON KUAIREC',
                 date: 'NOV 2026',
                 desc: 'Two-tower retrieval model trained on 10.3M real short-video interactions. Reaches 27.5% Recall@50 on fully observed users against 23.3% for popularity, and shows that the standard logged-data metric ranks the candidate models in nearly the reverse order of the ground truth.',
@@ -1811,7 +1820,7 @@
                 repo: 'https://github.com/rkparikh77/two-tower-kuairec'
             },
             {
-                id: '11',
+                id: '12',
                 title: 'LORA FINE-TUNING: 0.6B MODEL VS GPT',
                 date: 'NOV 2026',
                 desc: 'Fine-tuned Qwen3-0.6B with LoRA on Banking77 to 93.5% accuracy over 77 intents, against 83.3% for zero-shot gpt-oss-20b, a 35× larger model. Runs on-device at 85 ms per message, with calibrated confidence and a small-model-first cascade.',
@@ -1819,7 +1828,7 @@
                 repo: 'https://github.com/rkparikh77/tiny-beats-gpt'
             },
             {
-                id: '12',
+                id: '13',
                 title: 'VITA — ASTRONAUT HEALTH MONITORING',
                 date: 'NASA SPACE APPS 2026',
                 desc: 'Health monitoring software for long-duration missions, built on real NASA data: 21 health indicators across the five spaceflight hazards, a 250 Hz live telemetry monitor with on-device arrhythmia detection, comms-delay-aware escalation from ISS to Mars, and a 3D habitat emergency simulator.',
@@ -1827,14 +1836,14 @@
                 repo: 'https://github.com/rkparikh77/vita-astronaut-health'
             },
             {
-                id: '13',
+                id: '14',
                 title: 'HURON — BIPEDAL HUMANOID',
                 date: 'AUG 2022 - MAY 2023',
                 desc: 'Senior capstone. Led a 12-person team and owned the controls stack — foot-force stability-margin analysis and IK gait generation with ZMP feedback, sub-50 ms reactive balance on hardware. Secured $15,000 in prototype funding.',
                 tech: ['C++', 'ROS', 'GAZEBO']
             },
             {
-                id: '14',
+                id: '15',
                 title: 'MOTIONMD — GAIT ANALYSIS',
                 date: '2024',
                 desc: 'Markerless clinical gait analysis: a monocular video pipeline extracting clinically meaningful gait metrics, with automated reporting and failure-mode evaluation across occlusion, viewpoint, and lighting.',
@@ -1842,21 +1851,21 @@
                 repo: 'https://github.com/rkparikh77/motionmd'
             },
             {
-                id: '15',
+                id: '16',
                 title: 'HAND-GESTURE ROBOT CONTROL',
                 date: '2024',
                 desc: 'Real-time pipeline mapping MediaPipe hand landmarks to control signals, exploring vision as a teleoperation interface.',
                 tech: ['PYTHON', 'MEDIAPIPE', 'OPENCV', 'TELEOPERATION']
             },
             {
-                id: '16',
+                id: '17',
                 title: 'AUTONOMOUS ROBOT NAVIGATION',
                 date: '2021',
                 desc: 'Full autonomy stack: SLAM, particle-filter localization, A*/move_base planning, Kalman-filtered LiDAR–odometry fusion.',
                 tech: ['C++', 'ROS', 'LIDAR']
             },
             {
-                id: '17',
+                id: '18',
                 title: 'PREDICTIVE ML ENGINE',
                 date: 'SEPT 2024 - PRESENT',
                 desc: 'End-to-end pipeline achieving 90% directional accuracy for stock market forecasting using LSTM networks. Implemented data preprocessing, training workflows, and interactive visualizations. Deployed via Docker containers with real-time REST API inference capabilities.',
@@ -1864,35 +1873,35 @@
                 repo: 'https://github.com/rkparikh77/stock-market-prediction'
             },
             {
-                id: '18',
+                id: '19',
                 title: 'HOSPITAL MANAGEMENT',
                 date: 'JAN 2021 - MAR 2021',
                 desc: 'Architected full-stack application with OAuth 2.0 authentication, role-based access control, and Google Maps API for indoor navigation with floor-level accuracy. Led team of 12 developers.',
                 tech: ['JAVA', 'SQL', 'REST API', 'OAUTH 2.0', 'GOOGLE MAPS']
             },
             {
-                id: '19',
+                id: '20',
                 title: 'MOTION PLANNING',
                 date: 'AUG 2021 - OCT 2021',
                 desc: 'Developed color-sorting algorithm utilizing computer vision achieving 100% accuracy. Implemented trajectory generation through forward and inverse kinematics using OOP in C++ and MATLAB.',
                 tech: ['C++', 'MATLAB', 'CV', 'KINEMATICS']
             },
             {
-                id: '20',
+                id: '21',
                 title: 'AI PATHFINDING',
                 date: 'JAN 2021 - MAR 2021',
                 desc: 'Implemented advanced search algorithms including Iterative Deepening Search, A*, Hill-Climbing, and Genetic Search to solve Heavy Queens Chess problem.',
                 tech: ['JAVA', 'PYTHON', 'A*', 'GENETIC ALGO']
             },
             {
-                id: '21',
+                id: '22',
                 title: 'SOLAR PANEL ROBOT',
                 date: 'JAN 2020 - MAR 2020',
                 desc: 'Designed autonomous robot to replace solar collector panels achieving 100% reliability in control, dynamics, and mechanical design tests.',
                 tech: ['C', 'C++', 'CONTROLS', 'SENSORS']
             },
             {
-                id: '22',
+                id: '23',
                 title: 'EMOTICON COMPILER',
                 date: 'JAN 2020 - FEB 2020',
                 desc: 'Developed emoticon programming language using large language models to articulate content through emojis. Competed at WPI Hackathon with 20 teams.',

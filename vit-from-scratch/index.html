@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patchwork — see where a Vision Transformer looks</title>
+<meta name="description" content="A Vision Transformer trained from scratch on CIFAR-10, running in your browser. Pick an image and scrub through its 8 layers of attention.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,700;125,900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f6f6f3; --fg: #0e0e0d; --mute: #6b6b66; --line: #d9d9d3; --hot: #ff4d00; --card: #ffffff;
+          --display: "Archivo", sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f0f0e; --fg: #f2f2ee; --mute: #9a9a93; --line: #2a2a27; --card: #171716; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--mono);
+         background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+         background-size: 32px 32px; background-attachment: fixed; }
+  main { max-width: 1060px; margin: 0 auto; padding: 40px 16px 80px; }
+  .tag { display: inline-block; font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; background: var(--fg); color: var(--bg); padding: 4px 8px; }
+  h1 { font: 900 clamp(32px, 10.5vw, 104px)/.86 var(--display); font-stretch: 125%; letter-spacing: -.03em; margin: 14px 0 12px; text-transform: uppercase; }
+  h1 span { color: var(--hot); }
+  .lede { max-width: 64ch; color: var(--mute); margin: 0 0 30px; }
+  .lede b { color: var(--fg); font-weight: 600; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border: 2px solid var(--fg); background: var(--card); }
+  @media (max-width: 760px) { .stage { grid-template-columns: 1fr; } }
+  .pane { padding: 20px; }
+  .pane + .pane { border-left: 2px solid var(--fg); }
+  @media (max-width: 760px) { .pane + .pane { border-left: 0; border-top: 2px solid var(--fg); } }
+  .label { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .viewer { position: relative; width: 100%; aspect-ratio: 1; background: #000; }
+  .viewer canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  #heat { mix-blend-mode: normal; transition: opacity .2s; }
+  .controls { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-top: 14px; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: var(--hot); }
+  .toggles { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button, .file { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; background: var(--card); color: var(--fg);
+                  border: 2px solid var(--fg); padding: 9px 12px; cursor: pointer; min-height: 40px; }
+  button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  button:focus-visible, .file:focus-within, input:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+  .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .verdict { font: 900 clamp(34px, 6vw, 58px)/1 var(--display); font-stretch: 112%; text-transform: uppercase; margin: 4px 0 2px; letter-spacing: -.02em; }
+  .truth { color: var(--mute); font-size: 13px; min-height: 1.6em; }
+  .truth.ok::before { content: "✓ "; color: #1a8f3c; } .truth.bad::before { content: "✗ "; color: var(--hot); }
+  .bars { margin-top: 18px; display: grid; gap: 8px; }
+  .bar { display: grid; grid-template-columns: 94px 1fr 48px; gap: 10px; align-items: center; font-size: 13px; }
+  .track { height: 14px; background: var(--bg); border: 1px solid var(--line); }
+  .track i { display: block; height: 100%; background: var(--fg); transition: width .35s cubic-bezier(.2,.8,.2,1); }
+  .bar:first-child .track i { background: var(--hot); }
+  .bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .layer-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: 18px; }
+  .layer-strip canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line); cursor: pointer; }
+  .layer-strip canvas.on { outline: 2px solid var(--hot); outline-offset: 1px; }
+  .samples { margin-top: 26px; border: 2px solid var(--fg); background: var(--card); padding: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: repeat(10, 1fr); } }
+  .grid button { padding: 0; min-height: 0; border: 1px solid var(--line); aspect-ratio: 1; background-size: cover; image-rendering: pixelated; }
+  .grid button.on { outline: 3px solid var(--hot); outline-offset: 1px; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 26px; border: 2px solid var(--fg); background: var(--card); }
+  @media (max-width: 760px) { .facts { grid-template-columns: repeat(2, 1fr); } }
+  .facts div { padding: 14px; border-right: 1px solid var(--line); }
+  .facts b { display: block; font: 900 30px/1 var(--display); font-stretch: 112%; }
+  .facts span { font-size: 12px; color: var(--mute); }
+  p.note { color: var(--mute); max-width: 70ch; font-size: 13px; margin-top: 26px; }
+  a { color: var(--hot); }
+  #status { font-size: 12px; color: var(--mute); margin-top: 10px; min-height: 1.5em; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <span class="tag">Vision Transformer · trained from scratch · runs in your browser</span>
+  <h1>Patch<span>work</span></h1>
+  <p class="lede">A photo is cut into <b>64 patches</b> of 4×4 pixels. Each patch becomes a "word", and attention lets every patch look at every other one. This model was trained from scratch on CIFAR-10. Pick an image, then scrub through its <b>8 layers</b> to see where it looks before it decides.</p>
+
+  <div class="stage">
+    <div class="pane">
+      <div class="label"><span>Input · 32×32</span><span id="layerName">after layer 8 of 8</span></div>
+      <div class="viewer">
+        <canvas id="img" width="32" height="32"></canvas>
+        <canvas id="heat" width="8" height="8"></canvas>
+        <canvas id="gridc" width="256" height="256"></canvas>
+      </div>
+      <div class="controls">
+        <span>layer</span><input id="layer" type="range" min="1" max="8" value="8" aria-label="Attention after layer"><span id="layerVal">8</span>
+      </div>
+      <div class="toggles">
+        <button id="tHeat" aria-pressed="true">Attention</button>
+        <button id="tGrid" aria-pressed="true">Patch grid</button>
+        <label class="file">Your photo<input id="upload" type="file" accept="image/*"></label>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="label"><span>Prediction</span><span id="ms"></span></div>
+      <div class="verdict" id="verdict">—</div>
+      <div class="truth" id="truth"></div>
+      <div class="bars" id="bars"></div>
+      <div class="label" style="margin-top:22px"><span>Attention, layer by layer</span><span>click to pick</span></div>
+      <div class="layer-strip" id="strip"></div>
+      <div id="status" role="status">Loading the model…</div>
+    </div>
+  </div>
+
+  <div class="samples">
+    <div class="label"><span>CIFAR-10 test images (never seen in training)</span><span>click one</span></div>
+    <div class="grid" id="samples"></div>
+  </div>
+
+  <div class="facts" id="facts">
+    <div><b>82.8%</b><span>test accuracy, from scratch</span></div>
+    <div><b>4.25M</b><span>parameters</span></div>
+    <div><b>64</b><span>patches per image</span></div>
+    <div><b>98.6%</b><span>same idea, ImageNet-pretrained</span></div>
+  </div>
+  <p class="note">The heat map is attention rollout: each layer's attention, averaged over its 8 heads, multiplied through the layers so far. It shows which patches feed the class token, not a full explanation of the decision. CIFAR-10 has only ten classes (airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck), so any photo you upload gets one of those labels. <a href="https://github.com/rkparikh77/vit-from-scratch">Code, training runs and the CNN comparison on GitHub</a> · <a href="/">Rahil Parikh</a></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+const CLASSES = ["airplane","automobile","bird","cat","deer","dog","frog","horse","ship","truck"];
+const $ = id => document.getElementById(id);
+let session, current = null, rolls = null, layer = 8, showHeat = true, showGrid = true, sampleLabels = [], sprite;
+
+function drawGrid() {
+  const c = $("gridc").getContext("2d");
+  c.clearRect(0, 0, 256, 256);
+  if (!showGrid) return;
+  c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1;
+  for (let i = 1; i < 8; i++) { c.beginPath(); c.moveTo(i * 32 + .5, 0); c.lineTo(i * 32 + .5, 256); c.moveTo(0, i * 32 + .5); c.lineTo(256, i * 32 + .5); c.stroke(); }
+}
+
+function heatRGBA(v) {                    // dark -> orange -> yellow-white
+  const t = Math.max(0, Math.min(1, v));
+  return [255 * Math.min(1, t * 1.6), 77 + 178 * Math.max(0, t - .45) / .55, 255 * Math.max(0, t - .8) / .2, 40 + 175 * t];
+}
+
+function paintHeat(ctx, r) {
+  const im = ctx.createImageData(8, 8);
+  for (let i = 0; i < 64; i++) { const [a, b, c, d] = heatRGBA(r[i]); im.data.set([a, b, c, d], 4 * i); }
+  ctx.putImageData(im, 0, 0);
+}
+
+function render() {
+  if (!rolls) return;
+  const r = rolls.slice((layer - 1) * 64, layer * 64);
+  const hc = $("heat").getContext("2d");
+  if (showHeat) paintHeat(hc, r); else hc.clearRect(0, 0, 8, 8);
+  $("layerVal").textContent = layer;
+  $("layerName").textContent = `after layer ${layer} of 8`;
+  [...$("strip").children].forEach((c, i) => c.classList.toggle("on", i === layer - 1));
+}
+
+async function classify(pixels, truth) {          // pixels: Float32Array 3*32*32 in [0,1], CHW
+  const t0 = performance.now();
+  const out = await session.run({ image: new ort.Tensor("float32", pixels, [1, 3, 32, 32]) });
+  $("ms").textContent = `${(performance.now() - t0).toFixed(0)} ms`;
+  const p = Array.from(out.probs.data);
+  rolls = Float32Array.from(out.rollout.data);
+  const order = p.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 5);
+  $("verdict").textContent = CLASSES[order[0][1]];
+  $("truth").className = "truth" + (truth ? (truth === CLASSES[order[0][1]] ? " ok" : " bad") : "");
+  $("truth").textContent = truth ? `labelled "${truth}"` : "your photo, so there is no label";
+  $("bars").innerHTML = order.map(([v, i]) => `<div class="bar"><span>${CLASSES[i]}</span><div class="track"><i style="width:${(100 * v).toFixed(1)}%"></i></div><span>${(100 * v).toFixed(1)}%</span></div>`).join("");
+  $("strip").innerHTML = "";
+  for (let l = 1; l <= 8; l++) {
+    const c = document.createElement("canvas"); c.width = c.height = 8; c.title = `layer ${l}`;
+    paintHeat(c.getContext("2d"), rolls.slice((l - 1) * 64, l * 64));
+    c.addEventListener("click", () => { layer = l; $("layer").value = l; render(); });
+    $("strip").appendChild(c);
+  }
+  render();
+}
+
+function fromCanvas32(ctx) {
+  const d = ctx.getImageData(0, 0, 32, 32).data, px = new Float32Array(3 * 1024);
+  for (let i = 0; i < 1024; i++) for (let c = 0; c < 3; c++) px[c * 1024 + i] = d[4 * i + c] / 255;
+  return px;
+}
+
+function pickSample(i) {
+  const c = $("img").getContext("2d");
+  c.clearRect(0, 0, 32, 32);
+  c.drawImage(sprite, i * 32, 0, 32, 32, 0, 0, 32, 32);
+  [...$("samples").children].forEach((b, j) => b.classList.toggle("on", j === i));
+  classify(fromCanvas32(c), sampleLabels[i]);
+}
+
+$("upload").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const s = Math.min(img.width, img.height), c = $("img").getContext("2d");
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 32, 32);   // center crop, then shrink
+    [...$("samples").children].forEach(b => b.classList.remove("on"));
+    classify(fromCanvas32(c), null);
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+});
+$("layer").addEventListener("input", e => { layer = +e.target.value; render(); });
+$("tHeat").addEventListener("click", () => { showHeat = !showHeat; $("tHeat").setAttribute("aria-pressed", showHeat); render(); });
+$("tGrid").addEventListener("click", () => { showGrid = !showGrid; $("tGrid").setAttribute("aria-pressed", showGrid); drawGrid(); });
+
+(async () => {
+  try {
+    ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+    ort.env.wasm.numThreads = 1;
+    [session, sampleLabels] = await Promise.all([
+      ort.InferenceSession.create("vit.onnx", { executionProviders: ["wasm"] }),
+      fetch("samples.json").then(r => r.json())]);
+    sprite = new Image();                    // load event, not decode(): decode() can stall on some mobile browsers
+    await new Promise((ok, fail) => { sprite.onload = ok; sprite.onerror = fail; sprite.src = "samples.png"; });
+    sampleLabels.forEach((lab, i) => {
+      const b = document.createElement("button");
+      b.style.backgroundImage = "url(samples.png)"; b.style.backgroundSize = `${sampleLabels.length * 100}% 100%`;
+      b.style.backgroundPosition = `${(100 * i) / (sampleLabels.length - 1)}% 0`;
+      b.setAttribute("aria-label", `test image ${i + 1}, a ${lab}`);
+      b.addEventListener("click", () => pickSample(i));
+      $("samples").appendChild(b);
+    });
+    drawGrid();
+    $("status").textContent = "Running in your browser with ONNX Runtime Web. Nothing is uploaded.";
+    pickSample(8);
+  } catch (err) { $("status").textContent = "Could not load the model: " + err.message; }
+})();
+</script>
+</body>
+</html>
