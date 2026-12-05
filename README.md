@@ -1,5 +1,9 @@
 # 🤖 RAHIL PARIKH // INTERACTIVE PORTFOLIO
 
+> **Site versions.** `master` serves the current site: a 3D robot tour (`index.html`, `stage.js`) with all content in `content.json`.
+> The previous site is kept whole on the **`legacy-site`** branch. To switch back, go to Settings → Pages and set the branch to `legacy-site` (folder `/`).
+> To edit content, change `content.json`; `tools/check-content.js` (paste into the browser console) checks every item renders, and `python3 tools/test_arm_mppi.py` tests the arm planner.
+
 <div align="center">
 
 ![Portfolio Banner](https://img.shields.io/badge/PORTFOLIO-LIVE-00ffff?style=for-the-badge&logo=github&logoColor=white)

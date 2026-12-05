@@ -1,2109 +1,328 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RAHIL PARIKH // INTERACTIVE SYSTEMS ENGINEER</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        :root {
-            --primary: #00ffff;
-            --secondary: #ff00ff;
-            --accent: #ffff00;
-            --dark: #0a0a0f;
-            --darker: #050508;
-            --light: #ffffff;
-        }
-
-        body {
-            font-family: 'Rajdhani', sans-serif;
-            background: var(--darker);
-            color: var(--light);
-            overflow-x: hidden;
-            cursor: none;
-        }
-
-        /* Custom Cursor */
-        .cursor {
-            width: 20px;
-            height: 20px;
-            border: 2px solid var(--primary);
-            border-radius: 50%;
-            position: fixed;
-            pointer-events: none;
-            z-index: 9999;
-            transition: all 0.1s ease;
-            mix-blend-mode: difference;
-        }
-
-        .cursor-follower {
-            width: 40px;
-            height: 40px;
-            border: 1px solid var(--secondary);
-            border-radius: 50%;
-            position: fixed;
-            pointer-events: none;
-            z-index: 9998;
-            transition: all 0.3s ease;
-            mix-blend-mode: difference;
-        }
-
-        /* Background Effects */
-        .hologram-bg {
-            position: fixed;
-            width: 100%;
-            height: 100%;
-            background:
-                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px);
-            background-size: 50px 50px;
-            animation: gridPulse 4s ease-in-out infinite;
-            pointer-events: none;
-        }
-
-        @keyframes gridPulse {
-
-            0%,
-            100% {
-                opacity: 0.3;
-            }
-
-            50% {
-                opacity: 0.6;
-            }
-        }
-
-        .scanlines {
-            position: fixed;
-            width: 100%;
-            height: 100%;
-            background: repeating-linear-gradient(0deg,
-                    rgba(0, 255, 255, 0.03),
-                    rgba(0, 255, 255, 0.03) 1px,
-                    transparent 1px,
-                    transparent 2px);
-            pointer-events: none;
-            animation: scanline 8s linear infinite;
-        }
-
-        @keyframes scanline {
-            0% {
-                transform: translateY(0);
-            }
-
-            100% {
-                transform: translateY(50px);
-            }
-        }
-
-        .particles {
-            position: fixed;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-        }
-
-        .particle {
-            position: absolute;
-            width: 2px;
-            height: 2px;
-            background: var(--primary);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--primary);
-            animation: float 15s infinite;
-        }
-
-        @keyframes float {
-
-            0%,
-            100% {
-                transform: translateY(0) translateX(0);
-                opacity: 0;
-            }
-
-            10% {
-                opacity: 1;
-            }
-
-            90% {
-                opacity: 1;
-            }
-
-            100% {
-                transform: translateY(-100vh) translateX(100px);
-                opacity: 0;
-            }
-        }
-
-        /* HUD Navigation */
-        .hud-nav {
-            position: fixed;
-            top: 0;
-            width: 100%;
-            padding: 30px 60px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            z-index: 1000;
-            background: linear-gradient(180deg, rgba(10, 10, 15, 0.95) 0%, transparent 100%);
-            backdrop-filter: blur(10px);
-        }
-
-        .logo-hud {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 24px;
-            font-weight: 900;
-            letter-spacing: 4px;
-            color: var(--primary);
-            text-shadow: 0 0 20px var(--primary), 0 0 40px var(--primary);
-            animation: logoGlow 3s ease-in-out infinite;
-        }
-
-        @keyframes logoGlow {
-
-            0%,
-            100% {
-                text-shadow: 0 0 20px var(--primary), 0 0 40px var(--primary);
-            }
-
-            50% {
-                text-shadow: 0 0 30px var(--primary), 0 0 60px var(--primary), 0 0 80px var(--primary);
-            }
-        }
-
-        .status-indicators {
-            display: flex;
-            gap: 30px;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
-            letter-spacing: 2px;
-        }
-
-        .status-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            color: var(--primary);
-        }
-
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            background: var(--primary);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--primary);
-            animation: statusPulse 2s ease-in-out infinite;
-        }
-
-        @keyframes statusPulse {
-
-            0%,
-            100% {
-                opacity: 1;
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 0.5;
-                transform: scale(1.2);
-            }
-        }
-
-        /* Hero Section */
-        .hero {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            padding: 100px 60px;
-        }
-
-        .hero-container {
-            max-width: 1400px;
-            width: 100%;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 80px;
-            align-items: center;
-        }
-
-        .hero-content {
-            position: relative;
-            z-index: 10;
-        }
-
-        .system-label {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
-            letter-spacing: 4px;
-            color: var(--primary);
-            margin-bottom: 20px;
-            opacity: 0;
-            animation: fadeInUp 1s 0.2s forwards;
-        }
-
-        @keyframes fadeInUp {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-        }
-
-        .hero-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 84px;
-            font-weight: 900;
-            line-height: 1;
-            margin-bottom: 30px;
-            letter-spacing: -2px;
-            opacity: 0;
-            animation: fadeInUp 1s 0.4s forwards;
-        }
-
-        .hero-title .glitch {
-            position: relative;
-            display: inline-block;
-        }
-
-        .hero-title .glitch::before,
-        .hero-title .glitch::after {
-            content: attr(data-text);
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-        }
-
-        .hero-title .glitch::before {
-            color: var(--primary);
-            animation: glitch1 2s infinite;
-            clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
-        }
-
-        .hero-title .glitch::after {
-            color: var(--secondary);
-            animation: glitch2 2s infinite;
-            clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%);
-        }
-
-        @keyframes glitch1 {
-
-            0%,
-            100% {
-                transform: translateX(0);
-            }
-
-            20% {
-                transform: translateX(-3px);
-            }
-
-            40% {
-                transform: translateX(3px);
-            }
-
-            60% {
-                transform: translateX(-3px);
-            }
-
-            80% {
-                transform: translateX(3px);
-            }
-        }
-
-        @keyframes glitch2 {
-
-            0%,
-            100% {
-                transform: translateX(0);
-            }
-
-            20% {
-                transform: translateX(3px);
-            }
-
-            40% {
-                transform: translateX(-3px);
-            }
-
-            60% {
-                transform: translateX(3px);
-            }
-
-            80% {
-                transform: translateX(-3px);
-            }
-        }
-
-        .hero-subtitle {
-            font-size: 28px;
-            font-weight: 500;
-            color: rgba(255, 255, 255, 0.8);
-            margin-bottom: 20px;
-            letter-spacing: 1px;
-            opacity: 0;
-            animation: fadeInUp 1s 0.6s forwards;
-        }
-
-        .hero-tagline {
-            font-size: 18px;
-            color: var(--primary);
-            margin-bottom: 50px;
-            font-family: 'Orbitron', sans-serif;
-            letter-spacing: 2px;
-            opacity: 0;
-            animation: fadeInUp 1s 0.8s forwards;
-        }
-
-        .cta-buttons {
-            display: flex;
-            gap: 20px;
-            opacity: 0;
-            animation: fadeInUp 1s 1s forwards;
-        }
-
-        .btn-holo {
-            padding: 18px 45px;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 14px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            text-decoration: none;
-            position: relative;
-            overflow: hidden;
-            transition: all 0.3s;
-            background: transparent;
-            border: 2px solid var(--primary);
-            color: var(--primary);
-            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-            cursor: pointer;
-        }
-
-        .btn-holo::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, var(--primary), transparent);
-            transition: left 0.5s;
-        }
-
-        .btn-holo:hover::before {
-            left: 100%;
-        }
-
-        .btn-holo:hover {
-            box-shadow: 0 0 30px var(--primary), inset 0 0 30px rgba(0, 255, 255, 0.2);
-            transform: translateY(-3px);
-        }
-
-        .btn-holo.secondary {
-            border-color: var(--secondary);
-            color: var(--secondary);
-        }
-
-        .btn-holo.secondary::before {
-            background: linear-gradient(90deg, transparent, var(--secondary), transparent);
-        }
-
-        .btn-holo.secondary:hover {
-            box-shadow: 0 0 30px var(--secondary), inset 0 0 30px rgba(255, 0, 255, 0.2);
-        }
-
-        /* 3D WebGL Robot Container with Interactive Features */
-        #robot-3d {
-            position: relative;
-            width: 100%;
-            height: 600px;
-            opacity: 0;
-            animation: fadeIn 1.5s 0.5s forwards;
-            cursor: pointer;
-        }
-
-        @keyframes fadeIn {
-            to {
-                opacity: 1;
-            }
-        }
-
-        .robot-instruction {
-            position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
-            color: var(--primary);
-            text-shadow: 0 0 10px var(--primary);
-            animation: pulse 2s ease-in-out infinite;
-            z-index: 10;
-        }
-
-        @keyframes pulse {
-
-            0%,
-            100% {
-                opacity: 0.6;
-            }
-
-            50% {
-                opacity: 1;
-            }
-        }
-
-        /* Stats HUD */
-        .stats-hud {
-            padding: 100px 60px;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        .section-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 48px;
-            font-weight: 900;
-            text-align: center;
-            margin-bottom: 80px;
-            letter-spacing: 4px;
-            color: var(--primary);
-            text-shadow: 0 0 20px var(--primary);
-            position: relative;
-        }
-
-        .section-title::before,
-        .section-title::after {
-            content: '//';
-            position: absolute;
-            color: var(--secondary);
-            font-size: 24px;
-        }
-
-        .section-title::before {
-            left: 0;
-        }
-
-        .section-title::after {
-            right: 0;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 40px;
-        }
-
-        .stat-panel {
-            position: relative;
-            padding: 40px;
-            background: linear-gradient(135deg, rgba(0, 255, 255, 0.05), rgba(255, 0, 255, 0.05));
-            border: 2px solid var(--primary);
-            clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
-            transition: all 0.4s;
-            transform-style: preserve-3d;
-            perspective: 1000px;
-        }
-
-        .stat-panel:hover {
-            transform: translateY(-10px) rotateX(5deg);
-            box-shadow: 0 20px 60px rgba(0, 255, 255, 0.4);
-            border-color: var(--secondary);
-        }
-
-        .stat-value {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 72px;
-            font-weight: 900;
-            color: var(--accent);
-            text-shadow: 0 0 30px var(--accent);
-            margin-bottom: 10px;
-            line-height: 1;
-        }
-
-        .stat-label {
-            font-size: 16px;
-            color: rgba(255, 255, 255, 0.7);
-            letter-spacing: 2px;
-            text-transform: uppercase;
-        }
-
-        /* SKILL GAME VISUALIZATION */
-        .skills-game-section {
-            padding: 100px 60px;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        .skill-tree-container {
-            position: relative;
-            min-height: 600px;
-            background: linear-gradient(135deg, rgba(0, 255, 255, 0.02), rgba(255, 0, 255, 0.02));
-            border: 2px solid rgba(0, 255, 255, 0.3);
-            border-radius: 20px;
-            padding: 40px;
-            overflow: hidden;
-        }
-
-        .skill-node {
-            position: absolute;
-            width: 120px;
-            height: 120px;
-            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1), rgba(255, 0, 255, 0.1));
-            border: 2px solid var(--primary);
-            border-radius: 50%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.4s;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            text-align: center;
-            padding: 10px;
-        }
-
-        .skill-node:hover {
-            transform: scale(1.2);
-            box-shadow: 0 0 40px var(--primary);
-            border-color: var(--accent);
-            z-index: 100;
-        }
-
-        .skill-node.active {
-            background: linear-gradient(135deg, rgba(0, 255, 255, 0.3), rgba(255, 0, 255, 0.3));
-            border-color: var(--accent);
-            box-shadow: 0 0 50px var(--accent);
-            transform: scale(1.3);
-        }
-
-        .skill-icon {
-            font-size: 32px;
-            margin-bottom: 8px;
-        }
-
-        .skill-level {
-            font-size: 10px;
-            color: var(--accent);
-            margin-top: 5px;
-        }
-
-        .skill-connection {
-            position: absolute;
-            height: 2px;
-            background: linear-gradient(90deg, var(--primary), var(--secondary));
-            transform-origin: left center;
-            opacity: 0.3;
-            transition: all 0.3s;
-        }
-
-        .skill-connection.active {
-            opacity: 1;
-            box-shadow: 0 0 10px var(--primary);
-        }
-
-        .skill-info-panel {
-            margin-top: 40px;
-            width: 100%;
-            background: rgba(10, 10, 15, 0.95);
-            border: 2px solid var(--primary);
-            border-radius: 10px;
-            padding: 30px;
-            opacity: 0;
-            max-height: 0;
-            overflow: hidden;
-            transition: all 0.4s;
-        }
-
-        .skill-info-panel.visible {
-            opacity: 1;
-            max-height: 500px;
-        }
-
-        .skill-info-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 24px;
-            color: var(--accent);
-            margin-bottom: 15px;
-        }
-
-        .skill-info-desc {
-            color: rgba(255, 255, 255, 0.8);
-            line-height: 1.6;
-            margin-bottom: 15px;
-        }
-
-        .skill-projects {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        .skill-project-tag {
-            padding: 5px 15px;
-            background: rgba(0, 255, 255, 0.2);
-            border: 1px solid var(--primary);
-            border-radius: 15px;
-            font-size: 11px;
-        }
-
-        /* Project Cards with Holographic Effect */
-        .projects-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
-            gap: 50px;
-            padding: 100px 60px;
-            max-width: 1400px;
-            margin: 0 auto;
-            perspective: 1000px;
-        }
-
-        .project-panel {
-            position: relative;
-            background: linear-gradient(135deg, rgba(0, 255, 255, 0.03), rgba(255, 0, 255, 0.03));
-            border: 2px solid rgba(0, 255, 255, 0.3);
-            padding: 50px;
-            clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 0 100%);
-            transition: all 0.4s;
-            overflow: hidden;
-            transform-style: preserve-3d;
-        }
-
-        .project-panel::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: linear-gradient(45deg, transparent, rgba(0, 255, 255, 0.1), transparent);
-            transform: rotate(45deg);
-            transition: all 0.6s;
-        }
-
-        .project-panel:hover::before {
-            left: 100%;
-        }
-
-        .project-panel:hover {
-            border-color: var(--secondary);
-            box-shadow: 0 30px 80px rgba(255, 0, 255, 0.4);
-            transform: translateY(-20px) rotateX(5deg);
-        }
-
-        .project-id {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 80px;
-            font-weight: 900;
-            color: rgba(0, 255, 255, 0.1);
-            position: absolute;
-            top: 20px;
-            right: 30px;
-            line-height: 1;
-        }
-
-        .project-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 28px;
-            font-weight: 700;
-            margin-bottom: 15px;
-            color: var(--primary);
-            letter-spacing: 2px;
-        }
-
-        .project-date {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
-            color: var(--secondary);
-            margin-bottom: 20px;
-            letter-spacing: 1px;
-        }
-
-        .project-desc {
-            font-size: 16px;
-            line-height: 1.8;
-            color: rgba(255, 255, 255, 0.8);
-            margin-bottom: 25px;
-        }
-
-        .project-tech {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        .tech-chip {
-            padding: 8px 20px;
-            background: rgba(0, 255, 255, 0.1);
-            border: 1px solid var(--primary);
-            font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
-            transition: all 0.3s;
-            cursor: pointer;
-        }
-
-        .tech-chip:hover {
-            background: rgba(0, 255, 255, 0.2);
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
-            transform: translateY(-2px);
-        }
-
-        .project-repo {
-            display: inline-block;
-            margin-top: 25px;
-            padding: 10px 22px;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 1px;
-            color: var(--primary);
-            text-decoration: none;
-            border: 1px solid var(--primary);
-            clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-            transition: all 0.3s;
-        }
-
-        .project-repo:hover {
-            background: rgba(0, 255, 255, 0.15);
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
-            transform: translateY(-2px);
-        }
-
-        /* Experience Timeline */
-        .experience-section {
-            padding: 100px 60px;
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        .experience-timeline {
-            position: relative;
-        }
-
-        .experience-timeline::before {
-            content: '';
-            position: absolute;
-            left: 50%;
-            top: 0;
-            bottom: 0;
-            width: 2px;
-            background: linear-gradient(180deg, var(--primary), var(--secondary));
-            transform: translateX(-50%);
-        }
-
-        .experience-item {
-            position: relative;
-            margin-bottom: 80px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 60px;
-        }
-
-        .experience-item:nth-child(even) .experience-content {
-            grid-column: 1;
-        }
-
-        .experience-item:nth-child(odd) .experience-content {
-            grid-column: 2;
-        }
-
-        .experience-dot {
-            position: absolute;
-            left: 50%;
-            top: 30px;
-            transform: translateX(-50%);
-            width: 20px;
-            height: 20px;
-            background: var(--accent);
-            border-radius: 50%;
-            border: 4px solid var(--darker);
-            box-shadow: 0 0 30px var(--accent);
-            z-index: 10;
-        }
-
-        .experience-content {
-            background: linear-gradient(135deg, rgba(0, 255, 255, 0.05), rgba(255, 0, 255, 0.05));
-            border: 2px solid rgba(0, 255, 255, 0.3);
-            padding: 40px;
-            clip-path: polygon(0 0, calc(100% - 25px) 0, 100% 25px, 100% 100%, 0 100%);
-            transition: all 0.4s;
-        }
-
-        .experience-content:hover {
-            border-color: var(--secondary);
-            box-shadow: 0 0 40px rgba(255, 0, 255, 0.3);
-            transform: scale(1.02);
-        }
-
-        .experience-date {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
-            color: var(--primary);
-            margin-bottom: 10px;
-            letter-spacing: 2px;
-        }
-
-        .experience-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 26px;
-            font-weight: 700;
-            margin-bottom: 8px;
-            color: var(--accent);
-        }
-
-        .experience-company {
-            font-size: 18px;
-            color: rgba(255, 255, 255, 0.6);
-            margin-bottom: 20px;
-        }
-
-        .experience-desc {
-            font-size: 16px;
-            line-height: 1.8;
-            color: rgba(255, 255, 255, 0.8);
-        }
-
-        .experience-desc ul {
-            margin-top: 15px;
-            padding-left: 20px;
-        }
-
-        .experience-desc li {
-            margin-bottom: 10px;
-        }
-
-        /* Certifications */
-        .certifications-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 40px;
-            padding: 100px 60px;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        .cert-card {
-            background: linear-gradient(135deg, rgba(0, 255, 255, 0.05), rgba(255, 0, 255, 0.05));
-            border: 2px solid rgba(255, 215, 0, 0.3);
-            padding: 35px;
-            clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
-            transition: all 0.4s;
-            position: relative;
-        }
-
-        .cert-card:hover {
-            border-color: var(--accent);
-            box-shadow: 0 0 40px rgba(255, 215, 0, 0.3);
-            transform: translateY(-8px);
-        }
-
-        .cert-badge {
-            font-size: 48px;
-            margin-bottom: 20px;
-        }
-
-        .cert-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 22px;
-            font-weight: 700;
-            margin-bottom: 10px;
-            color: var(--accent);
-        }
-
-        .cert-issuer {
-            font-size: 16px;
-            color: rgba(255, 255, 255, 0.6);
-            margin-bottom: 15px;
-        }
-
-        .cert-desc {
-            font-size: 14px;
-            line-height: 1.7;
-            color: rgba(255, 255, 255, 0.7);
-        }
-
-        /* COLLABORATIVE WHITEBOARD */
-        .whiteboard-section {
-            padding: 100px 60px;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        .whiteboard-container {
-            background: rgba(255, 255, 255, 0.95);
-            border: 4px solid var(--primary);
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: 0 0 60px rgba(0, 255, 255, 0.4);
-        }
-
-        .whiteboard-controls {
-            display: flex;
-            gap: 15px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .whiteboard-btn {
-            padding: 12px 25px;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
-            font-weight: 700;
-            background: var(--primary);
-            color: var(--darker);
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .whiteboard-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 0 20px var(--primary);
-        }
-
-        .whiteboard-btn.active {
-            background: var(--accent);
-        }
-
-        .color-picker {
-            width: 50px;
-            height: 40px;
-            border: 2px solid var(--primary);
-            border-radius: 8px;
-            cursor: pointer;
-        }
-
-        .brush-size {
-            width: 150px;
-            height: 40px;
-        }
-
-        #whiteboard {
-            width: 100%;
-            height: 500px;
-            border: 2px solid var(--dark);
-            border-radius: 10px;
-            cursor: crosshair;
-            background: white;
-        }
-
-        .whiteboard-info {
-            margin-top: 15px;
-            text-align: center;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 12px;
-            color: var(--primary);
-        }
-
-        /* Contact Terminal */
-        .contact-terminal {
-            max-width: 900px;
-            margin: 100px auto;
-            padding: 0 60px;
-        }
-
-        .terminal-window {
-            background: rgba(10, 10, 15, 0.9);
-            border: 2px solid var(--primary);
-            clip-path: polygon(0 0, calc(100% - 40px) 0, 100% 40px, 100% 100%, 40px 100%, 0 calc(100% - 40px));
-            padding: 50px;
-            box-shadow: 0 0 60px rgba(0, 255, 255, 0.3);
-        }
-
-        .terminal-header {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 42px;
-            font-weight: 900;
-            text-align: center;
-            margin-bottom: 30px;
-            color: var(--primary);
-            text-shadow: 0 0 30px var(--primary);
-        }
-
-        .terminal-text {
-            font-size: 20px;
-            text-align: center;
-            color: rgba(255, 255, 255, 0.7);
-            margin-bottom: 50px;
-            letter-spacing: 1px;
-        }
-
-        .contact-links {
-            display: flex;
-            gap: 20px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        .contact-chip {
-            padding: 18px 40px;
-            background: transparent;
-            border: 2px solid var(--primary);
-            color: var(--primary);
-            font-family: 'Orbitron', sans-serif;
-            font-size: 14px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            text-decoration: none;
-            clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-            transition: all 0.3s;
-        }
-
-        .contact-chip:hover {
-            background: var(--primary);
-            color: var(--darker);
-            box-shadow: 0 0 30px var(--primary);
-            transform: translateY(-5px);
-        }
-
-        /* Responsive */
-        @media (max-width: 1024px) {
-            .hero-container {
-                grid-template-columns: 1fr;
-                gap: 60px;
-            }
-
-            #robot-3d {
-                height: 400px;
-            }
-
-            .hero-title {
-                font-size: 64px;
-            }
-
-            .experience-timeline::before {
-                left: 20px;
-            }
-
-            .experience-item {
-                grid-template-columns: 1fr;
-                padding-left: 60px;
-            }
-
-            .experience-item:nth-child(even) .experience-content,
-            .experience-item:nth-child(odd) .experience-content {
-                grid-column: 1;
-            }
-
-            .experience-dot {
-                left: 20px;
-            }
-
-            .skill-tree-container {
-                min-height: 800px;
-            }
-        }
-
-        @media (max-width: 768px) {
-            .hud-nav {
-                padding: 20px;
-            }
-
-            .status-indicators {
-                display: none;
-            }
-
-            .hero-title {
-                font-size: 48px;
-            }
-
-            .projects-grid {
-                grid-template-columns: 1fr;
-                padding: 60px 20px;
-            }
-
-            .stats-hud,
-            .experience-section,
-            .certifications-grid,
-            .skills-game-section,
-            .whiteboard-section,
-            .contact-terminal {
-                padding: 60px 20px;
-            }
-
-            body {
-                cursor: auto;
-            }
-
-            .cursor,
-            .cursor-follower {
-                display: none;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rahil Parikh · Robotics</title>
+<meta name="description" content="Rahil Parikh, M.S.E. Robotics at Penn GRASP: legged locomotion, contact-implicit MPC, world models and embedded camera firmware.">
+<meta property="og:title" content="Rahil Parikh · Robotics">
+<meta property="og:description" content="Quadrupeds, humanoids, arms and drones: research at Penn GRASP, xLAB and ModLab.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: Apple product page, written by a robotics lab. Calm, exact, large.
+   IDEA: a pinned studio tour: scroll moves the camera from robot to robot, holding at each stop (OnePROM's fly-through, made live).
+   PICTURE: four robots under studio light: ANYmal-C replaying a real rollout, a humanoid, the world-model arm, the ModLab camera drone.
+   COLOUR and TYPE: black stage, #f5f5f7 and white pages, ink #1d1d1f, secondary #6e6e73, Apple blue #0071e3 for actions, signal orange #ff6a1a for data only.
+                    SF Pro (system) with Inter as fallback, JetBrains Mono for readouts. Apple's 17px body, -0.022em tracking.
+   LAYOUT: tour (5 stops) then light chapters: performance, figures, systems, skills, timeline, recognition, whiteboard, contact. */
+:root{--ink:#1d1d1f;--ink2:#6e6e73;--line:#d2d2d7;--bg:#fff;--alt:#f5f5f7;--blue:#0071e3;--blue-d:#2997ff;--acc:#ff6a1a;--r:22px;
+ --sans:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Helvetica Neue",Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:52px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 var(--sans);letter-spacing:-.022em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.mono{font-family:var(--mono);letter-spacing:0;font-variant-numeric:tabular-nums}
+.skip{position:absolute;left:-999px;top:8px;z-index:50;background:#fff;color:#000;padding:10px 14px;border-radius:8px}
+.skip:focus{left:8px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
+/* global nav (Apple: 44px, translucent) */
+.gnav{position:fixed;inset:0 0 auto;height:48px;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1024px)/2));
+ background:rgba(22,22,23,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);color:#f5f5f7;font-size:12px;letter-spacing:-.01em}
+.gnav .me{font-weight:600;font-size:14px;text-decoration:none;min-height:44px;display:flex;align-items:center;gap:9px}
+.gnav .me svg{width:18px;height:18px}
+.gnav ul{display:flex;gap:2px;list-style:none;margin:0;padding:0}
+.gnav ul a{display:flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:none;color:rgba(245,245,247,.8);transition:color .2s}
+.gnav ul a:hover,.gnav ul a[aria-current=true]{color:#fff}
+.gnav .menu{display:none}
+/* buttons (Apple pill) */
+.btns{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 21px;border-radius:980px;background:var(--blue);color:#fff;text-decoration:none;font-size:17px;border:0;cursor:pointer;font-family:inherit;letter-spacing:-.022em;transition:background .2s,transform .15s}
+.btn:hover{background:#0077ed}.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--blue-d);box-shadow:inset 0 0 0 1px var(--blue-d)}
+.btn.ghost:hover{background:rgba(41,151,255,.1)}
+.more{color:#0066cc;text-decoration:none;font-size:17px;display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.more::after{content:"›";font-size:1.25em;line-height:1;transition:transform .2s}
+.more:hover{text-decoration:underline}.more:hover::after{transform:translateX(3px)}
+.dark .more,.tour .more{color:var(--blue-d)}
+/* ---------- tour ---------- */
+.tour{position:relative;background:#000;color:#f5f5f7}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.78) 30%,rgba(0,0,0,0) 56%),linear-gradient(0deg,rgba(0,0,0,.7),rgba(0,0,0,0) 26%)}
+.cap{position:absolute;left:max(22px,calc((100vw - 1180px)/2));top:50%;transform:translateY(-46%);width:min(500px,calc(100% - 44px));opacity:0;visibility:hidden;transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1),visibility .45s}
+.cap.on{opacity:1;visibility:visible;transform:translateY(-50%)}
+.eyebrow{font-size:14px;font-weight:600;color:var(--acc);margin:0 0 10px;letter-spacing:-.01em}
+.cap h1{font-size:clamp(56px,8vw,96px);line-height:1.02;font-weight:700;letter-spacing:-.035em;margin:0 0 18px}
+.cap h2{font-size:clamp(40px,5vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:0 0 16px;text-wrap:balance}
+.cap p{font-size:19px;line-height:1.42;color:#c7c7cc;margin:0 0 18px;letter-spacing:-.02em}
+.cap .tag{font-size:14px;color:#a1a1a6;margin:-6px 0 24px}
+.stats{display:flex;gap:34px;flex-wrap:wrap;margin:6px 0 4px}
+.stats b{display:block;font-size:44px;font-weight:600;letter-spacing:-.03em;line-height:1.05}
+.stats span{font-size:14px;color:#a1a1a6}
+.cap canvas.gait{width:100%;height:64px;display:block;margin-top:14px}
+.note{font-size:12px;color:#8e8e93;margin-top:12px;letter-spacing:-.01em}
+.hud{position:absolute;right:max(22px,calc((100vw - 1180px)/2));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;font-size:12px;color:#a1a1a6}
+.hud .bar{width:2px;height:140px;background:rgba(255,255,255,.18);border-radius:2px;position:relative;overflow:hidden}
+.hud .bar i{position:absolute;left:0;top:0;width:100%;background:#f5f5f7;height:0}
+.hud .vert{writing-mode:vertical-rl;letter-spacing:.04em}
+.skiptour{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;color:#a1a1a6;text-decoration:none;min-height:44px;display:flex;align-items:center;gap:6px;transition:color .2s}
+.skiptour:hover{color:#fff}
+.read{transition:opacity .4s;position:absolute;right:max(22px,calc((100vw - 1180px)/2));bottom:26px;font-size:12px;color:#8e8e93;text-align:right;line-height:1.6}
+.read b{color:#f5f5f7;font-weight:500}
+.boot{position:fixed;inset:0;z-index:60;background:#000;transition:opacity .8s .1s,visibility .9s}
+.boot.done{opacity:0;visibility:hidden}
+/* ---------- chapters ---------- */
+section.ch{padding:clamp(80px,11vw,150px) max(22px,calc((100vw - 1180px)/2))}
+.ch.alt{background:var(--alt)}
+.ch.dark{background:#000;color:#f5f5f7}
+.ch h2{font-size:clamp(40px,5.6vw,72px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance;max-width:16ch}
+.ch .lede{font-size:clamp(19px,1.9vw,24px);line-height:1.38;color:var(--ink2);max-width:720px;margin:0 0 40px;letter-spacing:-.02em}
+.ch.dark .lede{color:#a1a1a6}
+.ch .lede b{color:var(--ink);font-weight:600}
+/* performance */
+.perf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+.perf div{padding:28px 24px 0 0}
+.perf b{display:block;font-size:clamp(56px,8vw,112px);font-weight:600;letter-spacing:-.045em;line-height:1;background:linear-gradient(180deg,#1d1d1f 40%,#6e6e73);-webkit-background-clip:text;background-clip:text;color:transparent}
+.perf span{display:block;font-size:17px;color:var(--ink2);margin-top:10px}
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}
+.tile{background:#fff;border-radius:var(--r);padding:30px;display:flex;flex-direction:column;gap:12px;overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.tile.w3{grid-column:span 3}.tile.w2{grid-column:span 2}.tile.w4{grid-column:span 4}
+.tile .k{font-size:14px;font-weight:600;color:var(--ink2)}
+.tile h3{font-size:28px;line-height:1.12;font-weight:600;letter-spacing:-.025em;margin:0}
+.tile p{margin:0;color:var(--ink2);font-size:17px}
+.fig{position:relative;height:180px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.dream{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dream canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:12px;display:block;background:#000}
+.dream small{display:block;font-size:12px;color:var(--ink2);margin-top:6px}
+/* systems */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:-12px 0 28px}
+.filters button{min-height:36px;padding:0 16px;border-radius:980px;border:0;background:#e8e8ed;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;transition:background .2s,color .2s}
+.filters button:hover{background:#dcdce1}
+.filters button[aria-pressed=true]{background:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:20px;align-items:start}
+.card{background:#fff;border-radius:var(--r);overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,outline-color .3s;outline:2px solid transparent;outline-offset:-2px}
+.ch.alt .card{background:#fff}.ch:not(.alt) .card{background:var(--alt)}
+.card:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(0,0,0,.07)}
+.card.lit{outline-color:var(--acc)}
+.card.dim{opacity:.45}
+.card>button{all:unset;box-sizing:border-box;display:block;width:100%;padding:26px 26px 22px;cursor:pointer}
+.card>button:focus-visible{outline:2px solid var(--blue);outline-offset:-4px;border-radius:var(--r)}
+.card .top{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--ink2);margin-bottom:12px}
+.card h3{font-size:21px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:0 0 10px}
+.card .sum{font-size:15px;color:var(--ink2);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card.open .sum{display:block;-webkit-line-clamp:unset}
+.card .chev{font-size:13px;color:#0066cc;margin-top:12px;display:block}
+.card .ext{display:none;padding:0 26px 24px}
+.card.open .ext{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.chips span{font-size:11px;padding:4px 9px;border-radius:980px;background:rgba(0,0,0,.05);color:#424245;letter-spacing:0}
+.card .links{display:flex;gap:18px;flex-wrap:wrap}
+.card .links a{font-size:15px}
+/* skills */
+.skills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.skills button{all:unset;box-sizing:border-box;cursor:pointer;background:#fff;border-radius:18px;padding:20px;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;transition:transform .25s,box-shadow .25s,background .25s,color .25s}
+.skills button:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.06)}
+.skills button[aria-pressed=true]{background:var(--ink);color:#fff}
+.skills button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.skills b{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.skills .lv{font-size:12px;color:var(--ink2)}
+.skills button[aria-pressed=true] .lv{color:#a1a1a6}
+.skills button>span{display:grid;gap:8px}.meter{display:block;height:4px;border-radius:4px;background:rgba(0,0,0,.08);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc)}
+.skinfo{margin-top:24px;background:#fff;border-radius:var(--r);padding:26px 30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;align-items:start}
+.skinfo h3{font-size:28px;margin:0;font-weight:600;letter-spacing:-.025em}
+.skinfo p{margin:4px 0 0;color:var(--ink2)}
+.skinfo ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.skinfo li a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:980px;background:var(--alt);text-decoration:none;font-size:15px;transition:background .2s}
+.skinfo li a:hover{background:#e8e8ed}
+/* timeline */
+.tl{display:grid;gap:0;border-top:1px solid var(--line)}
+.ti{border-bottom:1px solid var(--line)}
+.ti>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:220px minmax(0,1fr) 24px;gap:24px;width:100%;padding:28px 0;cursor:pointer;align-items:baseline}
+.ti>button:focus-visible{outline:2px solid var(--blue)}
+.ti .dt{font-size:14px;color:var(--ink2)}
+.ti h3{font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+.ti .co{font-size:15px;color:var(--ink2)}
+.ti .pm{font-size:24px;color:var(--ink2);transition:transform .3s}
+.ti.open .pm{transform:rotate(45deg)}
+.ti ul{display:none;margin:0;padding:0 0 30px 244px;color:#424245}
+.ti.open ul{display:block}
+.ti li{margin:0 0 8px;font-size:17px}
+/* recognition */
+.certs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.cert{background:var(--alt);border-radius:var(--r);padding:28px;transition:transform .3s,box-shadow .3s}
+.cert:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.06)}
+.cert .ic{font-size:12px;font-weight:600;color:#b3470f;margin-bottom:10px}
+.cert h3{font-size:21px;font-weight:600;margin:0 0 4px;letter-spacing:-.02em;line-height:1.2}
+.cert .is{font-size:14px;color:var(--ink2);margin-bottom:10px}
+.cert p{font-size:15px;color:#424245;margin:0}
+/* whiteboard */
+.pad{background:#fff;border-radius:var(--r);padding:16px;display:grid;gap:12px}
+.padbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.padbar button{min-height:36px;padding:0 16px;border-radius:980px;border:0;background:var(--alt);font:inherit;font-size:14px;cursor:pointer;color:var(--ink);transition:background .2s}
+.padbar button:hover{background:#e8e8ed}
+.padbar button[aria-pressed=true]{background:var(--ink);color:#fff}
+.padbar label{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2);min-height:44px;margin-left:6px}
+.padbar input[type=color]{width:36px;height:28px;border:0;background:none;padding:0}
+.padbar input[type=range]{accent-color:var(--blue);width:120px}
+#pad{width:100%;height:min(48svh,440px);border-radius:14px;background:var(--alt);touch-action:none;cursor:crosshair;display:block}
+/* contact */
+.contact h2{font-size:clamp(48px,7vw,96px);max-width:14ch}
+.clinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-top:20px}
+.clinks a{background:#1d1d1f;border-radius:var(--r);padding:26px;text-decoration:none;display:flex;flex-direction:column;justify-content:space-between;min-height:150px;transition:background .25s,transform .25s}
+.clinks a:hover{background:#2c2c2e;transform:translateY(-2px)}
+.clinks span{font-size:14px;color:#a1a1a6}
+.clinks b{font-size:19px;font-weight:600;overflow-wrap:break-word;letter-spacing:-.02em}
+footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(22px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;letter-spacing:-.01em}
+@media(max-width:999px){
+ .scrim{background:linear-gradient(0deg,rgba(0,0,0,.96) 0%,rgba(0,0,0,.88) 46%,rgba(0,0,0,0) 66%)}
+ .cap{top:auto;bottom:70px;transform:translateY(10px)}.cap.on{transform:none}
+ .hud{top:72px;transform:none;right:16px}.hud .bar{height:70px}
+ .read{display:none}}
+@media(max-width:1000px){.bento{grid-template-columns:1fr 1fr}.tile.w3,.tile.w2,.tile.w4{grid-column:span 2}.skills{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){
+ .gnav ul{display:none}.gnav .menu{display:inline-flex;min-height:44px;min-width:44px;align-items:center;justify-content:center;background:none;border:0;color:#f5f5f7;font:inherit;font-size:14px}
+ .gnav.open ul{display:flex;position:fixed;inset:48px 0 auto;flex-direction:column;background:rgba(0,0,0,.95);padding:10px 22px 22px}
+ .gnav.open ul a{font-size:22px;font-weight:600;color:#f5f5f7}
+ .cap h1{font-size:52px}.cap h2{font-size:36px}.cap p{font-size:17px;margin-bottom:12px}
+ .stats{gap:22px}.stats b{font-size:32px}
+ .perf{grid-template-columns:1fr}.perf div{padding:22px 0;border-bottom:1px solid var(--line)}
+ .bento,.skills{grid-template-columns:1fr}.tile.w3,.tile.w2,.tile.w4{grid-column:auto}
+ .grid{grid-template-columns:1fr}
+ .skinfo{grid-template-columns:1fr}
+ .ti>button{grid-template-columns:minmax(0,1fr) 24px;gap:6px}.ti .dt{grid-column:1/-1}.ti ul{padding:0 0 24px 0}
+ .btn{flex:1;padding:11px 14px}
+}
+/* no WebGL or CDN blocked: the tour becomes a plain stack of captions */
+.tour.flat{height:auto!important}.tour.flat .stage{position:relative;height:auto;padding:90px 0 40px}
+.tour.flat .cap{position:relative;opacity:1;visibility:visible;transform:none;top:auto;bottom:auto;margin:0 0 70px}
+.tour.flat .scrim,.tour.flat .hud,.tour.flat .read,.tour.flat .skiptour,.tour.flat canvas.gait{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
-
 <body>
-    <!-- Custom Cursor -->
-    <div class="cursor"></div>
-    <div class="cursor-follower"></div>
-
-    <!-- Background Effects -->
-    <div class="hologram-bg"></div>
-    <div class="scanlines"></div>
-    <div class="particles" id="particles"></div>
-
-    <!-- HUD Navigation -->
-    <nav class="hud-nav">
-        <div class="logo-hud">RAHIL.SYS</div>
-        <div class="status-indicators">
-            <div class="status-item">
-                <div class="status-dot"></div>
-                <span>ONLINE</span>
-            </div>
-            <div class="status-item">
-                <div class="status-dot"></div>
-                <span>INTERACTIVE</span>
-            </div>
-            <div class="status-item">
-                <div class="status-dot"></div>
-                <span>OPERATIONAL</span>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Hero Section -->
-    <section class="hero">
-        <div class="hero-container">
-            <div class="hero-content">
-                <div class="system-label">&lt; SYSTEM_IDENTITY /&gt;</div>
-                <h1 class="hero-title">
-                    <span class="glitch" data-text="RAHIL">RAHIL</span><br>
-                    <span class="glitch" data-text="PARIKH">PARIKH</span>
-                </h1>
-                <p class="hero-subtitle">
-                    M.S.E. Robotics @ Penn GRASP | Robotics Researcher, xLAB &amp; ModLab | Controls, Robot Learning &amp; ML Systems
-                </p>
-                <p class="hero-tagline">
-                    // BUILDING AUTONOMOUS SYSTEMS FOR TOMORROW
-                </p>
-                <div class="cta-buttons">
-                    <a href="resume.pdf" class="btn-holo" target="_blank" rel="noopener">RESUME</a>
-                    <a href="#projects" class="btn-holo secondary">VIEW SYSTEMS</a>
-                    <a href="#skills" class="btn-holo secondary">EXPLORE SKILLS</a>
-                </div>
-            </div>
-
-            <!-- 3D Interactive Robot -->
-            <div id="robot-3d">
-                <div class="robot-instruction">HOVER TO INTERACT • CLICK TO WAVE</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Stats HUD -->
-    <section class="stats-hud">
-        <h2 class="section-title">PERFORMANCE METRICS</h2>
-        <div class="stats-grid">
-            <div class="stat-panel">
-                <div class="stat-value">70%</div>
-                <div class="stat-label">Latency Reduced</div>
-            </div>
-            <div class="stat-panel">
-                <div class="stat-value">8.8×</div>
-                <div class="stat-label">Lower MPC Tracking Error</div>
-            </div>
-            <div class="stat-panel">
-                <div class="stat-value">−19%</div>
-                <div class="stat-label">Quadruped Lap Time</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- SKILL GAME VISUALIZATION -->
-    <section class="skills-game-section" id="skills">
-        <h2 class="section-title">SKILL TREE // INTERACTIVE</h2>
-        <p
-            style="text-align: center; color: var(--primary); font-family: 'Orbitron', sans-serif; font-size: 14px; margin-bottom: 30px; letter-spacing: 2px;">
-            💡 CLICK ANY SKILL NODE TO VIEW EXPERTISE LEVEL & RELATED PROJECTS
-        </p>
-        <div class="skill-tree-container" id="skill-tree">
-            <!-- Skill nodes will be generated by JavaScript -->
-        </div>
-        <div class="skill-info-panel" id="skill-info">
-            <div class="skill-info-title" id="skill-name">Select a skill</div>
-            <div class="skill-info-desc" id="skill-description">Click on any skill node to see related projects and
-                expertise</div>
-            <div class="skill-projects" id="skill-related-projects"></div>
-        </div>
-    </section>
-
-    <!-- Projects with Holographic Effect -->
-    <section id="projects">
-        <h2 class="section-title">DEPLOYED SYSTEMS</h2>
-        <div class="projects-grid">
-            <!-- Projects will be populated -->
-        </div>
-    </section>
-
-    <!-- Experience Timeline -->
-    <section class="experience-section">
-        <h2 class="section-title">RESEARCH &amp; PROFESSIONAL TIMELINE</h2>
-        <div class="experience-timeline">
-            <!-- Experience items will be populated -->
-        </div>
-    </section>
-
-    <!-- Certifications -->
-    <section>
-        <h2 class="section-title">CERTIFICATIONS & ACHIEVEMENTS</h2>
-        <div class="certifications-grid">
-            <!-- Certifications will be populated -->
-        </div>
-    </section>
-
-    <!-- COLLABORATIVE WHITEBOARD -->
-    <section class="whiteboard-section">
-        <h2 class="section-title">COLLABORATIVE WHITEBOARD</h2>
-        <div class="whiteboard-container">
-            <div class="whiteboard-controls">
-                <button class="whiteboard-btn active" id="draw-btn">✏️ DRAW</button>
-                <button class="whiteboard-btn" id="erase-btn">🧹 ERASE</button>
-                <button class="whiteboard-btn" id="clear-btn">🗑️ CLEAR</button>
-                <input type="color" class="color-picker" id="color-picker" value="#00ffff">
-                <input type="range" class="brush-size" id="brush-size" min="1" max="20" value="3">
-                <span style="color: var(--dark); font-family: 'Orbitron', sans-serif; font-size: 12px;">Brush
-                    Size</span>
-            </div>
-            <canvas id="whiteboard"></canvas>
-            <div class="whiteboard-info">
-                💡 Leave a message, draw a doodle, or collaborate visually!
-            </div>
-        </div>
-    </section>
-
-    <!-- Contact Terminal -->
-    <section class="contact-terminal" id="contact">
-        <div class="terminal-window">
-            <h2 class="terminal-header">INITIATE CONNECTION</h2>
-            <p class="terminal-text">
-                READY TO COLLABORATE ON NEXT-GENERATION ROBOTICS & AI SYSTEMS
-            </p>
-            <div class="contact-links">
-                <a href="mailto:rahilpar@engineering.upenn.edu" class="contact-chip">EMAIL_PROTOCOL</a>
-                <a href="https://www.linkedin.com/in/rahilp7/" class="contact-chip" target="_blank" rel="noopener">LINKEDIN_NET</a>
-                <a href="https://github.com/rkparikh77" class="contact-chip" target="_blank" rel="noopener">GITHUB_REPO</a>
-                <a href="resume.pdf" class="contact-chip" target="_blank" rel="noopener">RESUME_FILE</a>
-            </div>
-        </div>
-    </section>
-
-    <script>
-        // Custom Cursor
-        const cursor = document.querySelector('.cursor');
-        const cursorFollower = document.querySelector('.cursor-follower');
-
-        document.addEventListener('mousemove', (e) => {
-            cursor.style.left = e.clientX + 'px';
-            cursor.style.top = e.clientY + 'px';
-
-            setTimeout(() => {
-                cursorFollower.style.left = e.clientX + 'px';
-                cursorFollower.style.top = e.clientY + 'px';
-            }, 100);
-        });
-
-        // Particle System
-        const particlesContainer = document.getElementById('particles');
-        for (let i = 0; i < 30; i++) {
-            const particle = document.createElement('div');
-            particle.className = 'particle';
-            particle.style.left = Math.random() * 100 + '%';
-            particle.style.animationDelay = Math.random() * 15 + 's';
-            particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
-            particlesContainer.appendChild(particle);
-        }
-
-        // 3D Interactive Robot with Eye Tracking
-        const robotContainer = document.getElementById('robot-3d');
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(75, robotContainer.clientWidth / robotContainer.clientHeight, 0.1, 1000);
-        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-
-        renderer.setSize(robotContainer.clientWidth, robotContainer.clientHeight);
-        renderer.setClearColor(0x000000, 0);
-        robotContainer.appendChild(renderer.domElement);
-
-        // Create Robot Parts
-        const headGeometry = new THREE.BoxGeometry(1.5, 1.5, 1.5);
-        const headMaterial = new THREE.MeshPhongMaterial({
-            color: 0x00ffff,
-            emissive: 0x00ffff,
-            emissiveIntensity: 0.3,
-            transparent: true,
-            opacity: 0.8
-        });
-        const head = new THREE.Mesh(headGeometry, headMaterial);
-        head.position.y = 2;
-
-        // Create Eyes with Tracking
-        const eyeGeometry = new THREE.SphereGeometry(0.2, 16, 16);
-        const eyeMaterial = new THREE.MeshBasicMaterial({
-            color: 0xffff00,
-            emissive: 0xffff00,
-            emissiveIntensity: 1
-        });
-        const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-        leftEye.position.set(-0.4, 2.2, 0.7);
-        const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
-        rightEye.position.set(0.4, 2.2, 0.7);
-
-        // Pupils for eye tracking
-        const pupilGeometry = new THREE.SphereGeometry(0.1, 16, 16);
-        const pupilMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
-        const leftPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
-        leftPupil.position.set(-0.4, 2.2, 0.8);
-        const rightPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
-        rightPupil.position.set(0.4, 2.2, 0.8);
-
-        // Body
-        const bodyGeometry = new THREE.BoxGeometry(2, 2.5, 1);
-        const bodyMaterial = new THREE.MeshPhongMaterial({
-            color: 0xff00ff,
-            emissive: 0xff00ff,
-            emissiveIntensity: 0.2,
-            transparent: true,
-            opacity: 0.7
-        });
-        const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-        body.position.y = 0;
-
-        // Energy Core
-        const coreGeometry = new THREE.SphereGeometry(0.5, 32, 32);
-        const coreMaterial = new THREE.MeshBasicMaterial({
-            color: 0xffff00,
-            emissive: 0xffff00,
-            emissiveIntensity: 1
-        });
-        const core = new THREE.Mesh(coreGeometry, coreMaterial);
-        core.position.set(0, 0, 0.6);
-
-        // Arms (for waving animation)
-        const armGeometry = new THREE.CylinderGeometry(0.2, 0.2, 1.5);
-        const armMaterial = new THREE.MeshPhongMaterial({
-            color: 0x00ffff,
-            emissive: 0x00ffff,
-            emissiveIntensity: 0.2,
-            transparent: true,
-            opacity: 0.7
-        });
-        const leftArm = new THREE.Mesh(armGeometry, armMaterial);
-        leftArm.position.set(-1.2, 0.5, 0);
-        leftArm.rotation.z = Math.PI / 6;
-        const rightArm = new THREE.Mesh(armGeometry, armMaterial);
-        rightArm.position.set(1.2, 0.5, 0);
-        rightArm.rotation.z = -Math.PI / 6;
-
-        // Wireframes
-        const headWireframe = new THREE.WireframeGeometry(headGeometry);
-        const headLine = new THREE.LineSegments(headWireframe);
-        headLine.material.color.setHex(0x00ffff);
-        headLine.position.copy(head.position);
-
-        const bodyWireframe = new THREE.WireframeGeometry(bodyGeometry);
-        const bodyLine = new THREE.LineSegments(bodyWireframe);
-        bodyLine.material.color.setHex(0xff00ff);
-        bodyLine.position.copy(body.position);
-
-        // Add to scene
-        scene.add(head);
-        scene.add(leftEye);
-        scene.add(rightEye);
-        scene.add(leftPupil);
-        scene.add(rightPupil);
-        scene.add(body);
-        scene.add(core);
-        scene.add(leftArm);
-        scene.add(rightArm);
-        scene.add(headLine);
-        scene.add(bodyLine);
-
-        // Lighting
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
-        scene.add(ambientLight);
-        const pointLight1 = new THREE.PointLight(0x00ffff, 1, 100);
-        pointLight1.position.set(5, 5, 5);
-        scene.add(pointLight1);
-        const pointLight2 = new THREE.PointLight(0xff00ff, 1, 100);
-        pointLight2.position.set(-5, 5, 5);
-        scene.add(pointLight2);
-
-        camera.position.z = 6;
-        camera.position.y = 1;
-
-        // Eye tracking
-        let mouseX = 0;
-        let mouseY = 0;
-        robotContainer.addEventListener('mousemove', (e) => {
-            const rect = robotContainer.getBoundingClientRect();
-            mouseX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-            mouseY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        });
-
-        // Wave animation
-        let isWaving = false;
-        let waveTime = 0;
-        robotContainer.addEventListener('click', () => {
-            isWaving = true;
-            waveTime = 0;
-        });
-
-        // Animation loop
-        function animate() {
-            requestAnimationFrame(animate);
-
-            // Rotate robot
-            head.rotation.y += 0.005;
-            body.rotation.y += 0.005;
-            headLine.rotation.y += 0.005;
-            bodyLine.rotation.y += 0.005;
-
-            // Float effect
-            const floatY = Math.sin(Date.now() * 0.001) * 0.2;
-            head.position.y = 2 + floatY;
-            body.position.y = floatY;
-            leftArm.position.y = 0.5 + floatY;
-            rightArm.position.y = 0.5 + floatY;
-
-            // Eye tracking
-            const eyeRange = 0.15;
-            leftPupil.position.x = -0.4 + mouseX * eyeRange;
-            leftPupil.position.y = 2.2 + mouseY * eyeRange;
-            rightPupil.position.x = 0.4 + mouseX * eyeRange;
-            rightPupil.position.y = 2.2 + mouseY * eyeRange;
-
-            // Wave animation
-            if (isWaving) {
-                waveTime += 0.1;
-                rightArm.rotation.z = -Math.PI / 6 + Math.sin(waveTime) * 0.5;
-                if (waveTime > Math.PI * 4) {
-                    isWaving = false;
-                    rightArm.rotation.z = -Math.PI / 6;
-                }
-            }
-
-            // Pulse core
-            const scale = 1 + Math.sin(Date.now() * 0.003) * 0.2;
-            core.scale.set(scale, scale, scale);
-            core.rotation.z += 0.02;
-
-            renderer.render(scene, camera);
-        }
-        animate();
-
-        window.addEventListener('resize', () => {
-            const width = robotContainer.clientWidth;
-            const height = robotContainer.clientHeight;
-            renderer.setSize(width, height);
-            camera.aspect = width / height;
-            camera.updateProjectionMatrix();
-        });
-
-        // SKILL GAME VISUALIZATION
-        const skills = [
-            { name: 'C++/Python', icon: '💻', level: 'EXPERT', x: 20, y: 15, projects: ['xLAB Quadrupeds', 'Bridge12 Control System', 'HURON Humanoid'] },
-            { name: 'ROS 1/ROS 2', icon: '🤖', level: 'EXPERT', x: 50, y: 10, projects: ['xLAB Quadrupeds', 'HURON Humanoid', 'Autonomous Nav'] },
-            { name: 'PyTorch/RL', icon: '🧠', level: 'ADVANCED', x: 80, y: 15, projects: ['GazeGait', 'Quadruped Locomotion', 'Neural Pong', 'Transformer Pretraining'] },
-            { name: 'MPC/Controls', icon: '🎯', level: 'ADVANCED', x: 35, y: 45, projects: ['Clip2Contact', 'xLAB Path Following', 'Robot World Model', 'HURON Humanoid'] },
-            { name: 'MuJoCo/Isaac Lab', icon: '⚡', level: 'ADVANCED', x: 65, y: 45, projects: ['Clip2Contact', 'GazeGait', 'Quadruped Locomotion'] },
-            { name: 'Embedded/Zephyr', icon: '🐧', level: 'ADVANCED', x: 20, y: 75, projects: ['ModLab 360 Camera', 'Bridge12 Control System'] },
-            { name: 'LLMs/Agents', icon: '🧩', level: 'ADVANCED', x: 50, y: 80, projects: ['Agent Harness', 'LoRA Fine-Tuning', 'LLM Quantization'] },
-            { name: 'ML Systems', icon: '📊', level: 'ADVANCED', x: 80, y: 75, projects: ['Two-Tower Recommender', 'LLM Quantization', 'VITA'] }
-        ];
-
-        const skillTreeContainer = document.getElementById('skill-tree');
-        const skillInfoPanel = document.getElementById('skill-info');
-        const skillNameEl = document.getElementById('skill-name');
-        const skillDescEl = document.getElementById('skill-description');
-        const skillProjectsEl = document.getElementById('skill-related-projects');
-
-        let activeSkill = null;
-        const skillNodes = [];
-
-        // Create skill nodes
-        skills.forEach((skill, index) => {
-            const node = document.createElement('div');
-            node.className = 'skill-node';
-            node.style.left = skill.x + '%';
-            node.style.top = skill.y + '%';
-            node.innerHTML = `
-                <div class="skill-icon">${skill.icon}</div>
-                <div>${skill.name}</div>
-                <div class="skill-level">${skill.level}</div>
-            `;
-
-            node.addEventListener('click', () => {
-                // Deactivate previous
-                if (activeSkill !== null) {
-                    skillNodes[activeSkill].classList.remove('active');
-                }
-
-                // Activate current
-                activeSkill = index;
-                node.classList.add('active');
-
-                // Show info panel
-                skillInfoPanel.classList.add('visible');
-                skillNameEl.textContent = skill.name;
-                skillDescEl.textContent = `Expertise Level: ${skill.level} • Used in ${skill.projects.length} projects`;
-
-                // Show related projects
-                skillProjectsEl.innerHTML = '';
-                skill.projects.forEach(project => {
-                    const tag = document.createElement('span');
-                    tag.className = 'skill-project-tag';
-                    tag.textContent = project;
-                    skillProjectsEl.appendChild(tag);
-                });
-            });
-
-            skillTreeContainer.appendChild(node);
-            skillNodes.push(node);
-        });
-
-        // Create connections between related skills
-        function createConnection(from, to) {
-            const fromNode = skillNodes[from];
-            const toNode = skillNodes[to];
-
-            const fromRect = fromNode.getBoundingClientRect();
-            const toRect = toNode.getBoundingClientRect();
-            const containerRect = skillTreeContainer.getBoundingClientRect();
-
-            const fromX = (fromRect.left + fromRect.width / 2 - containerRect.left);
-            const fromY = (fromRect.top + fromRect.height / 2 - containerRect.top);
-            const toX = (toRect.left + toRect.width / 2 - containerRect.left);
-            const toY = (toRect.top + toRect.height / 2 - containerRect.top);
-
-            const length = Math.sqrt((toX - fromX) ** 2 + (toY - fromY) ** 2);
-            const angle = Math.atan2(toY - fromY, toX - fromX);
-
-            const line = document.createElement('div');
-            line.className = 'skill-connection';
-            line.style.width = length + 'px';
-            line.style.left = fromX + 'px';
-            line.style.top = fromY + 'px';
-            line.style.transform = `rotate(${angle}rad)`;
-            skillTreeContainer.appendChild(line);
-        }
-
-        // Create some connections (these represent related skills)
-        createConnection(0, 1); // C++ to ROS
-        createConnection(1, 2); // ROS to TensorFlow
-        createConnection(0, 3); // C++ to Docker
-        createConnection(2, 7); // TensorFlow to ML Pipelines
-        createConnection(3, 4); // Docker to Qt
-        createConnection(4, 6); // Qt to Java
-        createConnection(5, 0); // Linux to C++
-
-        // COLLABORATIVE WHITEBOARD
-        const canvas = document.getElementById('whiteboard');
-        const ctx = canvas.getContext('2d');
-
-        // Set canvas size
-        canvas.width = canvas.offsetWidth;
-        canvas.height = canvas.offsetHeight;
-
-        let isDrawing = false;
-        let currentTool = 'draw';
-        let currentColor = '#00ffff';
-        let currentSize = 3;
-
-        const drawBtn = document.getElementById('draw-btn');
-        const eraseBtn = document.getElementById('erase-btn');
-        const clearBtn = document.getElementById('clear-btn');
-        const colorPicker = document.getElementById('color-picker');
-        const brushSize = document.getElementById('brush-size');
-
-        drawBtn.addEventListener('click', () => {
-            currentTool = 'draw';
-            drawBtn.classList.add('active');
-            eraseBtn.classList.remove('active');
-        });
-
-        eraseBtn.addEventListener('click', () => {
-            currentTool = 'erase';
-            eraseBtn.classList.add('active');
-            drawBtn.classList.remove('active');
-        });
-
-        clearBtn.addEventListener('click', () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-        });
-
-        colorPicker.addEventListener('change', (e) => {
-            currentColor = e.target.value;
-        });
-
-        brushSize.addEventListener('input', (e) => {
-            currentSize = e.target.value;
-        });
-
-        function startDrawing(e) {
-            isDrawing = true;
-            draw(e);
-        }
-
-        function stopDrawing() {
-            isDrawing = false;
-            ctx.beginPath();
-        }
-
-        function draw(e) {
-            if (!isDrawing) return;
-
-            const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-
-            ctx.lineWidth = currentSize;
-            ctx.lineCap = 'round';
-
-            if (currentTool === 'draw') {
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.strokeStyle = currentColor;
-            } else {
-                ctx.globalCompositeOperation = 'destination-out';
-            }
-
-            ctx.lineTo(x, y);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-        }
-
-        canvas.addEventListener('mousedown', startDrawing);
-        canvas.addEventListener('mousemove', draw);
-        canvas.addEventListener('mouseup', stopDrawing);
-        canvas.addEventListener('mouseout', stopDrawing);
-
-        // Touch support
-        canvas.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            const touch = e.touches[0];
-            const mouseEvent = new MouseEvent('mousedown', {
-                clientX: touch.clientX,
-                clientY: touch.clientY
-            });
-            canvas.dispatchEvent(mouseEvent);
-        });
-
-        canvas.addEventListener('touchmove', (e) => {
-            e.preventDefault();
-            const touch = e.touches[0];
-            const mouseEvent = new MouseEvent('mousemove', {
-                clientX: touch.clientX,
-                clientY: touch.clientY
-            });
-            canvas.dispatchEvent(mouseEvent);
-        });
-
-        canvas.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            const mouseEvent = new MouseEvent('mouseup', {});
-            canvas.dispatchEvent(mouseEvent);
-        });
-
-        // Populate Projects
-        const projectsData = [
-            {
-                id: '01',
-                title: 'CLIP2CONTACT — CONTACT-IMPLICIT MPC FOR HUMANOIDS',
-                date: 'OCT 2026 - PRESENT',
-                desc: 'Whole-body contact-implicit MPC for the 29-joint Unitree G1 in MuJoCo (team of 3). I built the evaluation and visualization pipeline: model registry, standard trajectory format, multi-seed sweeps, live 3D viewer, and success, tracking-error, foot-slip and jerk metrics. Integrated a pretrained RL policy as a baseline through onnxruntime. Our MPC reached 9/9 success with about 8.8× lower tracking error than the baselines.',
-                tech: ['MUJOCO', 'MPC', 'ILQR', 'ONNXRUNTIME', 'PYTHON']
-            },
-            {
-                id: '02',
-                title: 'GAZEGAIT — ACTIVE PERCEPTION',
-                date: 'APR 2026 - PRESENT',
-                desc: 'A quadruped whose pan-tilt depth camera is policy-controlled: a single recurrent policy outputs joint targets and gaze rate commands, so the robot learns where to look while learning how to walk. Driven by an information-gain intrinsic reward grounded in a terrain-predictor\'s error on future foothold heights. Evaluated with foothold anticipation distance, saccade–gait phase locking, and gaze–terrain mutual information.',
-                tech: ['ISAAC LAB', 'PYTORCH', 'RSL-RL']
-            },
-            {
-                id: '03',
-                title: 'QUADRUPED LOCOMOTION · DEEP RL',
-                date: 'NOV 2025 - MAR 2026',
-                desc: 'Four PPO locomotion policies on ANYmal-C across 4,096 parallel environments and a flat/slope/stairs terrain curriculum. Leave-one-out reward ablation quantifying the reward–behavior gap: removing foot slip raised reward +32.6% while halving walking distance; terrain clearance was most valuable at −20.2% task return when removed.',
-                tech: ['ISAAC LAB', 'RSL-RL', 'PPO'],
-                repo: 'https://github.com/rkparikh77/isaac-lab-locomotion'
-            },
-            {
-                id: '04',
-                title: 'ROBOT WORLD MODEL — PLANNING IN IMAGINATION',
-                date: 'NOV 2026',
-                desc: 'A 6M-parameter latent world model of a MuJoCo robot arm, learned from camera images, used in place of the simulator for sampling-based MPC (MPPI). Planning inside the learned model reaches 69% of random targets at 5 ms per plan, against 73% for the same planner with the ground-truth simulator. Training on multi-step imagined rollouts raised success from 9% to 69%.',
-                tech: ['WORLD MODELS', 'MUJOCO', 'MPPI / MPC', 'MODEL-BASED RL', 'PYTORCH'],
-                repo: 'https://github.com/rkparikh77/robot-world-model'
-            },
-            {
-                id: '05',
-                title: 'MINI AUTOPILOT: ONE CAMERA TO A 3D ROAD',
-                date: 'DEC 2026',
-                desc: 'A perception pipeline that turns a single dashcam frame into a labelled 3D point cloud, a bird\'s-eye map and a steering command: a U-Net road segmenter (88.2% mIoU on comma10k) plus Depth Anything V2 metric depth, with the depth model\'s 2.8x scale error caught and corrected by RANSAC ground-plane fitting. Runs at 278 FPS via Core ML; checked against real CAN-bus steering on highway video. Explore the 3D scenes in the browser.',
-                tech: ['AUTONOMOUS DRIVING', 'SEMANTIC SEGMENTATION', 'MONOCULAR DEPTH', '3D PERCEPTION', 'CORE ML / ONNX'],
-                repo: 'https://github.com/rkparikh77/mini-autopilot',
-                demo: 'mini-autopilot/'
-            },
-            {
-                id: '06',
-                title: 'POKER AI THAT TEACHES ITSELF TO BLUFF',
-                date: 'DEC 2026',
-                desc: 'CFR, CFR+, Linear and Discounted CFR, Monte Carlo CFR and Deep CFR implemented from scratch on a compiled, vectorized game tree. Reaches 1.4e-5 chips/hand exploitability on Leduc poker in under 4 s, every number independently verified against DeepMind\'s OpenSpiel. The bot discovers bluffing on its own; play it in the browser.',
-                tech: ['GAME THEORY', 'CFR / DEEP CFR', 'SELF-PLAY', 'PYTORCH', 'OPENSPIEL'],
-                repo: 'https://github.com/rkparikh77/poker-cfr',
-                demo: 'poker-cfr/'
-            },
-            {
-                id: '07',
-                title: 'TEXT-TO-IMAGE DIFFUSION FROM SCRATCH',
-                date: 'DEC 2026',
-                desc: 'A 6M-parameter text-conditioned diffusion model (U-Net, DDIM sampling, classifier-free guidance) built from scratch in PyTorch and run entirely in the browser. 99.2% of generations match the typed prompt, graded by an independent classifier. Found and fixed a sampler bug that made quality fall as sampling steps rose.',
-                tech: ['DIFFUSION MODELS', 'GENERATIVE AI', 'PYTORCH', 'ONNX RUNTIME WEB', 'TRANSFORMERS.JS'],
-                repo: 'https://github.com/rkparikh77/text-to-image-diffusion',
-                demo: 'text-to-image-diffusion/'
-            },
-            {
-                id: '08',
-                title: 'VISION TRANSFORMER FROM SCRATCH',
-                date: 'DEC 2026',
-                desc: 'A Vision Transformer written from scratch in PyTorch (82.8% on CIFAR-10) benchmarked against a same-size ResNet on accuracy, data efficiency and robustness to corrupted images: the ViT kept about 2x the ResNet\'s accuracy under heavy blur and pixelation. A fine-tuned ImageNet-21k ViT-Small reaches 98.6%. Runs in the browser with layer-by-layer attention maps.',
-                tech: ['VISION TRANSFORMERS', 'PYTORCH', 'ROBUSTNESS', 'ONNX RUNTIME WEB', 'TIMM'],
-                repo: 'https://github.com/rkparikh77/vit-from-scratch',
-                demo: 'vit-from-scratch/'
-            },
-            {
-                id: '09',
-                title: 'TRANSFORMER PRETRAINING FROM SCRATCH',
-                date: 'SEP 2026 - NOV 2026',
-                desc: 'Pretrained a 27M-parameter transformer to 1.326 validation bits per character on a corpus built from 92 books. A per-book diagnostic caught a contaminated held-out set: a dictionary scoring 3.87 bits per character against 1.3–1.5 for everything else.',
-                tech: ['PYTORCH', 'TRANSFORMERS', 'LANGUAGE MODELING']
-            },
-            {
-                id: '10',
-                title: 'NEURAL PONG — LEARNED WORLD MODEL',
-                date: 'NOV 2026',
-                desc: 'A 2.4M-parameter network that is the game: it draws every next frame from the last four frames and the key pressed, with no game code running. Stays in sync with the real game for 2,900+ frames (97 s) in 69% of unseen games. Compared plain, noise-augmented and self-forced training.',
-                tech: ['WORLD MODELS', 'PYTORCH', 'ONNX', 'IN-BROWSER INFERENCE'],
-                repo: 'https://github.com/rkparikh77/neural-pong',
-                demo: 'neural-pong/'
-            },
-            {
-                id: '11',
-                title: 'LLM QUANTIZATION FROM SCRATCH',
-                date: 'NOV 2026',
-                desc: 'Group-wise 3/4/8-bit weight quantization and GPTQ implemented from scratch. Shrinks Qwen3-0.6B 3.55× with a 7% perplexity increase, against 41% for naive rounding at the same size. The packed 4-bit file reloads to the identical score.',
-                tech: ['QUANTIZATION', 'GPTQ', 'ON-DEVICE INFERENCE', 'NUMPY', 'PYTORCH'],
-                repo: 'https://github.com/rkparikh77/quantize-from-scratch'
-            },
-            {
-                id: '12',
-                title: 'SANDBOXED CODING-AGENT HARNESS',
-                date: 'NOV 2026',
-                desc: 'A coding agent in under 400 lines of Python: tool loop, path jail, OS-level sandbox and a verification gate that re-runs the tests when the model claims it is done. Benchmarked local LLMs on bug-fix tasks graded by hidden tests; the gate raised gpt-oss-20b from 6/8 to 7/8 solved.',
-                tech: ['LLM AGENTS', 'TOOL USE', 'SANDBOXING', 'EVALUATION'],
-                repo: 'https://github.com/rkparikh77/agent-harness'
-            },
-            {
-                id: '13',
-                title: 'TWO-TOWER RECOMMENDER ON KUAIREC',
-                date: 'NOV 2026',
-                desc: 'Two-tower retrieval model trained on 10.3M real short-video interactions. Reaches 27.5% Recall@50 on fully observed users against 23.3% for popularity, and shows that the standard logged-data metric ranks the candidate models in nearly the reverse order of the ground truth.',
-                tech: ['RECOMMENDER SYSTEMS', 'PYTORCH', 'RETRIEVAL', 'OFFLINE EVALUATION'],
-                repo: 'https://github.com/rkparikh77/two-tower-kuairec'
-            },
-            {
-                id: '14',
-                title: 'LORA FINE-TUNING: 0.6B MODEL VS GPT',
-                date: 'NOV 2026',
-                desc: 'Fine-tuned Qwen3-0.6B with LoRA on Banking77 to 93.5% accuracy over 77 intents, against 83.3% for zero-shot gpt-oss-20b, a 35× larger model. Runs on-device at 85 ms per message, with calibrated confidence and a small-model-first cascade.',
-                tech: ['LORA', 'FINE-TUNING', 'MLX', 'LLM EVALUATION'],
-                repo: 'https://github.com/rkparikh77/tiny-beats-gpt'
-            },
-            {
-                id: '15',
-                title: 'VITA — ASTRONAUT HEALTH MONITORING',
-                date: 'NASA SPACE APPS 2026',
-                desc: 'Health monitoring software for long-duration missions, built on real NASA data: 21 health indicators across the five spaceflight hazards, a 250 Hz live telemetry monitor with on-device arrhythmia detection, comms-delay-aware escalation from ISS to Mars, and a 3D habitat emergency simulator.',
-                tech: ['NASA OPEN DATA', 'REAL-TIME TELEMETRY', '3D SIMULATION', 'LLM TOOLS'],
-                repo: 'https://github.com/rkparikh77/vita-astronaut-health'
-            },
-            {
-                id: '16',
-                title: 'HURON — BIPEDAL HUMANOID',
-                date: 'AUG 2022 - MAY 2023',
-                desc: 'Senior capstone. Led a 12-person team and owned the controls stack — foot-force stability-margin analysis and IK gait generation with ZMP feedback, sub-50 ms reactive balance on hardware. Secured $15,000 in prototype funding.',
-                tech: ['C++', 'ROS', 'GAZEBO']
-            },
-            {
-                id: '17',
-                title: 'MOTIONMD — GAIT ANALYSIS',
-                date: '2024',
-                desc: 'Markerless clinical gait analysis: a monocular video pipeline extracting clinically meaningful gait metrics, with automated reporting and failure-mode evaluation across occlusion, viewpoint, and lighting.',
-                tech: ['PYTHON', 'MEDIAPIPE', 'OPENCV'],
-                repo: 'https://github.com/rkparikh77/motionmd'
-            },
-            {
-                id: '18',
-                title: 'HAND-GESTURE ROBOT CONTROL',
-                date: '2024',
-                desc: 'Real-time pipeline mapping MediaPipe hand landmarks to control signals, exploring vision as a teleoperation interface.',
-                tech: ['PYTHON', 'MEDIAPIPE', 'OPENCV', 'TELEOPERATION']
-            },
-            {
-                id: '19',
-                title: 'AUTONOMOUS ROBOT NAVIGATION',
-                date: '2021',
-                desc: 'Full autonomy stack: SLAM, particle-filter localization, A*/move_base planning, Kalman-filtered LiDAR–odometry fusion.',
-                tech: ['C++', 'ROS', 'LIDAR']
-            },
-            {
-                id: '20',
-                title: 'PREDICTIVE ML ENGINE',
-                date: 'SEPT 2024 - PRESENT',
-                desc: 'End-to-end pipeline achieving 90% directional accuracy for stock market forecasting using LSTM networks. Implemented data preprocessing, training workflows, and interactive visualizations. Deployed via Docker containers with real-time REST API inference capabilities.',
-                tech: ['TENSORFLOW', 'LSTM', 'DOCKER', 'REST API', 'SCIKIT-LEARN', 'MATPLOTLIB'],
-                repo: 'https://github.com/rkparikh77/stock-market-prediction'
-            },
-            {
-                id: '21',
-                title: 'HOSPITAL MANAGEMENT',
-                date: 'JAN 2021 - MAR 2021',
-                desc: 'Architected full-stack application with OAuth 2.0 authentication, role-based access control, and Google Maps API for indoor navigation with floor-level accuracy. Led team of 12 developers.',
-                tech: ['JAVA', 'SQL', 'REST API', 'OAUTH 2.0', 'GOOGLE MAPS']
-            },
-            {
-                id: '22',
-                title: 'MOTION PLANNING',
-                date: 'AUG 2021 - OCT 2021',
-                desc: 'Developed color-sorting algorithm utilizing computer vision achieving 100% accuracy. Implemented trajectory generation through forward and inverse kinematics using OOP in C++ and MATLAB.',
-                tech: ['C++', 'MATLAB', 'CV', 'KINEMATICS']
-            },
-            {
-                id: '23',
-                title: 'AI PATHFINDING',
-                date: 'JAN 2021 - MAR 2021',
-                desc: 'Implemented advanced search algorithms including Iterative Deepening Search, A*, Hill-Climbing, and Genetic Search to solve Heavy Queens Chess problem.',
-                tech: ['JAVA', 'PYTHON', 'A*', 'GENETIC ALGO']
-            },
-            {
-                id: '24',
-                title: 'SOLAR PANEL ROBOT',
-                date: 'JAN 2020 - MAR 2020',
-                desc: 'Designed autonomous robot to replace solar collector panels achieving 100% reliability in control, dynamics, and mechanical design tests.',
-                tech: ['C', 'C++', 'CONTROLS', 'SENSORS']
-            },
-            {
-                id: '25',
-                title: 'EMOTICON COMPILER',
-                date: 'JAN 2020 - FEB 2020',
-                desc: 'Developed emoticon programming language using large language models to articulate content through emojis. Competed at WPI Hackathon with 20 teams.',
-                tech: ['JAVA', 'C++', 'KOTLIN', 'NLP']
-            }
-        ];
-
-        const projectsGrid = document.querySelector('.projects-grid');
-        projectsData.forEach(project => {
-            const panel = document.createElement('div');
-            panel.className = 'project-panel';
-            panel.innerHTML = `
-                <div class="project-id">${project.id}</div>
-                <h3 class="project-title">${project.title}</h3>
-                <div class="project-date">${project.date}</div>
-                <p class="project-desc">${project.desc}</p>
-                <div class="project-tech">
-                    ${project.tech.map(t => `<span class="tech-chip">${t}</span>`).join('')}
-                </div>
-                ${project.demo ? `<a class="project-repo" href="${project.demo}" target="_blank" rel="noopener">PLAY LIVE DEMO ↗</a>` : ''}
-                ${project.repo ? `<a class="project-repo" href="${project.repo}" target="_blank" rel="noopener">VIEW REPOSITORY ↗</a>` : ''}
-            `;
-            projectsGrid.appendChild(panel);
-        });
-
-        // Populate Experience
-        const experienceData = [
-            {
-                date: 'SEPTEMBER 2026 - PRESENT',
-                title: 'Robotics Researcher — DEEP Robotics X30 Pro & M20 Quadrupeds',
-                company: 'xLAB: Safe Autonomous Systems Lab • Prof. Rahul Mangharam • University of Pennsylvania',
-                points: [
-                    'Built a lossless rosbag replay tool and Dockerized ROS 1/ROS 2 stacks so the full robot stack can be tested on real recorded sensor data, after tracing the velocity-command path across the 50 kg robot\'s three onboard computers',
-                    'Removed false braking caused by 6 m/s odometry spikes with median-filtered speed estimation',
-                    'Cut failures under CPU load from 3/24 to 0/24 laps by reproducing a classifier bug in a 72-lap seeded soak test',
-                    'Cut lap time 19% and stops from 8 to 0 with a new path follower, deployed on the real robot in watch-only mode behind safety interlocks, with 28 automated tests'
-                ]
-            },
-            {
-                date: 'SEPTEMBER 2026 - PRESENT',
-                title: 'Robotics Researcher — Tiny UAV 360° Camera',
-                company: 'Modular Robotics Lab (ModLab) • Prof. Mark Yim • University of Pennsylvania',
-                points: [
-                    'Cut image brightness variation from 14% to 0.8% by characterizing 120 Hz lighting flicker on hardware and adding a dual-exposure scheme in Zephyr RTOS firmware (C, Arm Cortex-M33)',
-                    'Moved firmware to a time-synchronized 40 Hz absolute-time schedule so samples are evenly spaced with no accumulated drift',
-                    'Added dark-level measurement for a 128-pixel line sensor (12-bit ADC)',
-                    'One-command build, flash and view scripts plus setup and wiring documentation'
-                ]
-            },
-            {
-                date: 'AUGUST 2026 - MAY 2028 (EXPECTED)',
-                title: 'M.S.E. Robotics',
-                company: 'University of Pennsylvania • GRASP Laboratory',
-                points: [
-                    'Coursework: Control and Optimization (iLQR, direct collocation, trajectory optimization in Drake), Machine Perception, Principles of Deep Learning',
-                    'Seeking a Summer 2027 robotics internship (May - August 2027)'
-                ]
-            },
-            {
-                date: 'SEPTEMBER 2023 - APRIL 2026',
-                title: 'Control Systems Software Engineer',
-                company: 'Bridge12 Technologies • Natick, MA',
-                points: [
-                    'Shipped a 47,000-line real-time C++ system on Linux coordinating 8+ sensors and actuators, in daily use by non-engineers at 5+ research sites',
-                    'Cut closed-loop latency 70% (5.0 s to 1.5 s) with asynchronous ZeroMQ messaging and Kalman-filtered state estimation',
-                    'Cut debugging time about 50% with logging, telemetry and instrumentation across FPGA, firmware and application layers',
-                    'Built custom Linux distributions for NVIDIA Jetson using the Yocto Project',
-                    'Search-and-track over 100,000+ data points in under 75 ms',
-                    'Led on-site deployment and operator training'
-                ]
-            },
-            {
-                date: 'MAY 2022 - OCTOBER 2022',
-                title: 'Software Engineering Intern',
-                company: 'Ekotrope • Boston, MA',
-                points: [
-                    'Full-stack development for energy modeling SaaS in Agile environment',
-                    'Developed RESTful APIs using Java, Maven, and AWS',
-                    'Refactored database improving transaction speed by 20%',
-                    'Created JUnit test suites reducing defects by 18%'
-                ]
-            },
-            {
-                date: 'AUGUST 2019 - MAY 2023',
-                title: 'Dual B.S. Robotics Engineering & Computer Science',
-                company: 'Worcester Polytechnic Institute',
-                points: [
-                    'Graduated with distinction • GPA: 3.8/4.0',
-                    'Dean\'s List | Presidential Scholarship',
-                    'UPE Honor Society | Rho Beta Epsilon | SWEET Fellowship'
-                ]
-            }
-        ];
-
-        const experienceTimeline = document.querySelector('.experience-timeline');
-        experienceData.forEach(exp => {
-            const item = document.createElement('div');
-            item.className = 'experience-item';
-            item.innerHTML = `
-                <div class="experience-dot"></div>
-                <div class="experience-content">
-                    <div class="experience-date">${exp.date}</div>
-                    <h3 class="experience-title">${exp.title}</h3>
-                    <div class="experience-company">${exp.company}</div>
-                    <div class="experience-desc">
-                        <ul>
-                            ${exp.points.map(p => `<li>${p}</li>`).join('')}
-                        </ul>
-                    </div>
-                </div>
-            `;
-            experienceTimeline.appendChild(item);
-        });
-
-        // Populate Certifications
-        const certsData = [
-            {
-                badge: '🚀',
-                title: 'NASA Space Apps Challenge 2026',
-                issuer: 'NASA • 2026',
-                desc: 'Built VITA, health monitoring software for astronauts on long-duration missions, on real NASA open data.'
-            },
-            {
-                badge: '🎓',
-                title: 'Google Cloud - Generative AI Leader',
-                issuer: 'Google Cloud',
-                desc: 'Google Cloud certification in generative AI.'
-            },
-            {
-                badge: '🎓',
-                title: 'IBM - Machine Learning with Python',
-                issuer: 'IBM',
-                desc: 'IBM certificate in machine learning with Python.'
-            },
-            {
-                badge: '🏆',
-                title: 'J.P. Morgan - Software Engineering',
-                issuer: 'Forage • January 2026',
-                desc: 'Integrated Kafka into Spring Boot microservice. Implemented validation and persistence with Spring Data JPA. Developed REST endpoints.'
-            },
-            {
-                badge: '🏆',
-                title: 'J.P. Morgan - Quantitative Research',
-                issuer: 'Forage • January 2026',
-                desc: 'Analyzed loan portfolios to estimate default probability. Used dynamic programming for FICO score categorization.'
-            },
-            {
-                badge: '🏆',
-                title: 'Electronic Arts - Software Engineering',
-                issuer: 'Forage • January 2026',
-                desc: 'Built class diagrams and C++ headers. Patched bugfixes and optimized codebase with improved data structures.'
-            },
-            {
-                badge: '🏆',
-                title: 'Walmart USA - Advanced Software Engineering',
-                issuer: 'Forage • January 2026',
-                desc: 'Developed novel heap data structure in Java. Designed UML diagrams and entity relationship diagrams.'
-            }
-        ];
-
-        const certsGrid = document.querySelector('.certifications-grid');
-        certsData.forEach(cert => {
-            const card = document.createElement('div');
-            card.className = 'cert-card';
-            card.innerHTML = `
-                <div class="cert-badge">${cert.badge}</div>
-                <h3 class="cert-title">${cert.title}</h3>
-                <div class="cert-issuer">${cert.issuer}</div>
-                <p class="cert-desc">${cert.desc}</p>
-            `;
-            certsGrid.appendChild(card);
-        });
-
-        // Smooth Scroll
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({ behavior: 'smooth' });
-                }
-            });
-        });
-    </script>
+<a class="skip" href="#main">Skip to content</a>
+<div class="boot" id="boot" aria-hidden="true"></div>
+<nav class="gnav" id="nav" aria-label="Main">
+ <a class="me" href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Rahil Parikh</a>
+ <button class="menu" id="menu" aria-expanded="false" aria-controls="navlist">Menu</button>
+ <ul id="navlist"><li><a href="#figures">Research</a></li><li><a href="#systems">Systems</a></li><li><a href="#skills">Skills</a></li><li><a href="#timeline">Timeline</a></li><li><a href="#recognition">Recognition</a></li><li><a href="#contact">Contact</a></li></ul>
+</nav>
+<main id="main">
+<section class="tour" id="top" aria-label="Robot tour" style="height:calc(5 * 130svh)">
+ <div class="stage">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="scrim"></div>
+  <article class="cap on" data-stop="0">
+   <p class="eyebrow">Penn GRASP · xLAB · ModLab</p>
+   <h1>Rahil Parikh</h1>
+   <p>M.S.E. Robotics @ Penn GRASP | Robotics Researcher, xLAB &amp; ModLab | Controls, Robot Learning &amp; ML Systems</p>
+   <p class="tag mono">// Building autonomous systems for tomorrow</p>
+   <div class="btns"><a class="btn" href="#systems">View systems</a><a class="btn ghost" href="#skills">Explore skills</a><a class="more" href="https://rkparikh77.github.io/resume.pdf" target="_blank" rel="noopener">Resume</a></div>
+  </article>
+  <article class="cap" data-stop="1">
+   <p class="eyebrow">Legged locomotion</p>
+   <h2>Four legs. Real rollout.</h2>
+   <p>This is a PPO policy on ANYmal-C, replayed from its recorded joint angles, body pose and foot forces in Isaac Lab. On the X30 Pro at xLAB, a new path follower cut lap time 19%.</p>
+   <div class="stats"><div><b>−19%</b><span>lap time, xLAB</span></div><div><b>0/24</b><span>failures under CPU load</span></div></div>
+   <canvas class="gait" id="gait" aria-label="Foot contact schedule from the recorded rollout"></canvas>
+   <div class="note">Orange: feet in contact (LF, RF, LH, RH), last 150 control steps of the recording.</div>
+  </article>
+  <article class="cap" data-stop="2">
+   <p class="eyebrow">Whole-body control</p>
+   <h2>Contact, planned not avoided.</h2>
+   <p>CLIP2CONTACT: contact-implicit MPC for the 29-joint Unitree G1 in MuJoCo. I built the evaluation and visualization pipeline and the RL baseline.</p>
+   <div class="stats"><div><b>8.8×</b><span>lower tracking error</span></div><div><b>9/9</b><span>success</span></div></div>
+   <div class="note">The humanoid's walk here is a schematic gait, not CLIP2CONTACT output.</div>
+  </article>
+  <article class="cap" data-stop="3">
+   <p class="eyebrow">World models</p>
+   <h2>It plans in its own imagination.</h2>
+   <p>The arm from the project, rebuilt link for link: three joints, 13, 11 and 8 cm. A learned model replaces the simulator inside MPPI, so the planner samples futures it imagines.</p>
+   <div class="stats"><div><b>69%</b><span>reach success, vs 73% true sim</span></div><div><b>5 ms</b><span>per plan</span></div></div>
+   <div class="note">Live: MPPI runs in your browser on the arm's exact kinematics. Grey: sampled rollouts.</div>
+  </article>
+  <article class="cap" data-stop="4">
+   <p class="eyebrow">Embedded perception</p>
+   <h2>A camera that keeps time.</h2>
+   <p>ModLab's tiny UAV 360° camera: dual exposure in Zephyr RTOS firmware on an Arm Cortex-M33 against 120 Hz lighting flicker, and a time-synchronized 40 Hz schedule with no drift.</p>
+   <div class="stats"><div><b>14% → 0.8%</b><span>brightness variation</span></div><div><b>40 Hz</b><span>absolute-time sampling</span></div></div>
+   <div class="note">Airframe illustrative. The ring marks evenly spaced sample ticks, slowed down; it is not real time.</div>
+  </article>
+  <div class="hud" aria-hidden="true"><span class="mono" id="cnt">01</span><div class="bar"><i id="bar"></i></div><span class="mono">05</span></div>
+  <div class="read mono" id="read" aria-hidden="true">ANYmal-C · recorded rollout<br>step <b id="rt">000</b> / 500 · stance <b id="rs">0/4</b></div>
+  <a class="skiptour" href="#performance">Skip the tour ↓</a>
+ </div>
+</section>
+
+<section class="ch" id="performance">
+ <h2>Performance metrics.</h2>
+ <p class="lede">Measured on hardware and in simulation, across control systems, humanoid MPC and quadruped deployment.</p>
+ <div class="perf" id="metrics"></div>
+</section>
+
+<section class="ch alt" id="figures">
+ <h2>The research, in figures.</h2>
+ <p class="lede">Four lines of work at Penn: <b>whole-body control through contact</b>, perception that moves with the gait, the gap between reward and behaviour, and planning inside a learned model.</p>
+ <div class="bento">
+  <article class="tile w3"><span class="k">CLIP2CONTACT</span><h3>Contact-implicit MPC for humanoids.</h3><p>Our MPC reached 9/9 success with about 8.8× lower tracking error than the baselines.</p><div class="fig" id="figC" role="img" aria-label="Tracking error relative to baselines, and success count"></div></article>
+  <article class="tile w3"><span class="k">Reward–behaviour gap</span><h3>More reward, half the walking.</h3><p>Leave-one-out ablation on ANYmal-C: removing foot slip raised reward +32.6% while halving walking distance.</p><div class="fig" id="figA" role="img" aria-label="Mean reward over the last 50 iterations for each ablation"></div></article>
+  <article class="tile w4"><span class="k">Robot world model</span><h3>What it sees, and what it imagines.</h3><p>Held-out episodes: the real camera beside the model's own predictions. Multi-step training keeps the imagined arm on track.</p><div class="dream" id="dream"></div></article>
+  <article class="tile w2"><span class="k">GazeGait · in progress</span><h3>Learning where to look.</h3><p>A quadruped whose pan-tilt depth camera is policy-controlled: one recurrent policy outputs joint targets and gaze commands, rewarded by information gain on future foothold heights.</p></article>
+ </div>
+</section>
+
+<section class="ch" id="systems">
+ <h2>Deployed systems.</h2>
+ <p class="lede">All 25 projects, from humanoid MPC to an emoticon compiler. Select a card for the full write-up and links.</p>
+ <div class="filters" id="filters" role="group" aria-label="Filter projects"></div>
+ <div class="grid" id="index"></div>
+</section>
+
+<section class="ch alt" id="skills">
+ <h2>Skill tree.</h2>
+ <p class="lede">Select a skill to see its level and light up the work that uses it.</p>
+ <div class="skills" id="skillBtns" role="group" aria-label="Skills"></div>
+ <div class="skinfo" id="skinfo" aria-live="polite"><div><h3 id="skN">Select a skill</h3><p id="skD">Choose any skill to see its level and related projects.</p></div><ul id="skP"></ul></div>
+</section>
+
+<section class="ch" id="timeline">
+ <h2>Research &amp; professional timeline.</h2>
+ <p class="lede">Labs, industry and degrees, most recent first.</p>
+ <div class="tl" id="tl"></div>
+</section>
+
+<section class="ch alt" id="recognition">
+ <h2>Certifications &amp; achievements.</h2>
+ <div class="certs" id="certs"></div>
+</section>
+
+<section class="ch" id="sketch">
+ <h2>Whiteboard.</h2>
+ <p class="lede">Leave a message, draw a doodle, or sketch an idea. The board stays in your browser.</p>
+ <div class="pad">
+  <div class="padbar"><button id="pDraw" aria-pressed="true">Draw</button><button id="pErase" aria-pressed="false">Erase</button><button id="pClear">Clear</button>
+   <label>Colour <input type="color" id="pCol" value="#ff6a1a"></label><label>Brush size <input type="range" id="pSize" min="1" max="20" value="3"></label></div>
+  <canvas id="pad" aria-label="Drawing board"></canvas>
+ </div>
+</section>
+
+<section class="ch dark contact" id="contact">
+ <p class="eyebrow">Initiate connection</p>
+ <h2>Ready to collaborate on next-generation robotics &amp; AI systems.</h2>
+ <p class="lede">Seeking a Summer 2027 robotics internship, May – August 2027.</p>
+ <div class="clinks" id="clinks"></div>
+</section>
+</main>
+<footer><span>© 2026 Rahil Parikh</span><span>ANYmal-C gait replayed from a recorded Isaac Lab rollout. World-model frames from held-out episodes.</span></footer>
+<script src="content.js"></script>
+<script type="module" src="stage.js"></script>
 </body>
-
 </html>
