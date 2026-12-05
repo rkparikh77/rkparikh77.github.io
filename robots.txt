@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rkparikh77.github.io/sitemap.xml

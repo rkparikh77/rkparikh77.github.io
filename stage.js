@@ -1,4 +1,4 @@
-// The studio tour: four robots under one key light, the camera moving between them as the page scrolls.
+// The studio tour: five robots under one key light, the camera moving between them as the page scrolls.
 // Scroll position maps to the camera; nothing is hijacked. Each stop holds while its caption is read.
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -9,26 +9,35 @@ const tour = document.querySelector('.tour'), caps = [...document.querySelectorA
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STOPS = caps.length;
 window.__stage = true;
+// Pause: freezes every robot (WCAG 2.2.2); the page's other loops read the same class.
+let paused = false;
+$('pause').onclick = e => { paused = !paused; document.documentElement.classList.toggle('paused', paused); e.currentTarget.textContent = paused ? 'Play motion' : 'Pause motion'; };
+if (reduce) $('pause').hidden = true; // nothing moves under reduced motion
 
 // ---------- scroll → tour position s in [0, STOPS-1] ----------
-let s = 0, sShown = 0;
-const readScroll = () => {
+let s = 0, shown = '';
+const bar = $('bar'), cnt = $('cnt'), read = $('read');
+const readScroll = () => { // reads layout once, then writes only what changed (no thrash)
   const r = tour.getBoundingClientRect(), span = tour.offsetHeight - innerHeight;
   const p = Math.min(1, Math.max(0, -r.top / span));
   s = p * (STOPS - 1);
-  $('bar').style.height = (p * 100) + '%';
-  const idx = Math.round(s), on = Math.abs(s - idx) < 0.34;
+  bar.style.transform = `scaleY(${p})`; // compositor-only, no layout
+  const idx = Math.round(s), on = Math.abs(s - idx) < 0.34, key = idx + '' + on;
+  if (key === shown) return; shown = key;
   caps.forEach((c, i) => c.classList.toggle('on', on && i === idx));
-  $('cnt').textContent = String(idx + 1).padStart(2, '0');
-  $('read').style.opacity = s < 1.5 ? 1 : 0;
+  cnt.textContent = String(idx + 1).padStart(2, '0');
+  read.style.opacity = s < 1.5 ? 1 : 0;
+  canvas.style.cursor = on && idx === 3 ? 'crosshair' : '';
 };
-addEventListener('scroll', readScroll, {passive: true});
-readScroll();
+let rq = 0;
+addEventListener('scroll', () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; readScroll(); }); }, {passive: true});
+addEventListener('resize', readScroll);
 // hold at each stop: the middle 40% of a segment moves, the rest rests
 const hold = x => { const k = Math.floor(x), f = x - k, e = Math.min(1, Math.max(0, (f - 0.3) / 0.4)); return k + e * e * (3 - 2 * e); };
 
 // ---------- renderer ----------
 const canvas = $('stage');
+readScroll();
 let renderer;
 try { renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'}); }
 catch (e) { canvas.style.display = 'none'; $('boot').classList.add('done'); throw e; }
@@ -77,7 +86,7 @@ const cap = (r, len, m) => sh(new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.m
 const rbox = (w, h, d, r, m) => sh(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 4, r), m));
 const cyl = (r, h, m, seg = 28) => sh(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), m));
 
-const ST = {Q: new THREE.Vector3(0, 0, 0), H: new THREE.Vector3(7, 0, -1.5), A: new THREE.Vector3(14, 0, 0), D: new THREE.Vector3(21, 0, -1.5)};
+const ST = {Q: new THREE.Vector3(0, 0, 0), H: new THREE.Vector3(7, 0, -1.5), A: new THREE.Vector3(14, 0, 0), D: new THREE.Vector3(21, 0, -1.5), M: new THREE.Vector3(28, 0, -1)};
 
 // ===================================================================================
 // Quadruped: ANYmal-C replaying the recorded flat-terrain rollout (anymal.json).
@@ -280,6 +289,22 @@ function mppi() {
   fk(q, tp); return Math.hypot(tp[0] - G[0], tp[1] - G[1]);
 }
 console.assert(Math.abs(fk([0, 0, 0], [0, 0])[0] - (LK[0] + LK[1] + LK[2])) < 1e-9, 'arm FK: straight arm must reach the summed link length');
+// Click or drag on the floor at the arm stop to place the target; auto targets pause for 6 s after.
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(TOP + .1)), hit = new THREE.Vector3();
+const REACH = LK[0] + LK[1] + LK[2];
+const placeGoal = e => {
+  if (Math.round(s) !== 3 || !caps[3].classList.contains('on')) return false;
+  const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, cam);
+  if (!ray.ray.intersectPlane(plane, hit)) return false;
+  ARM.worldToLocal(hit);
+  const d = Math.hypot(hit.x, hit.z), c = Math.min(.95 * REACH, Math.max(.25 * REACH, d)) / (d || 1);
+  G = [hit.x * c, hit.z * c]; goal.position.set(G[0], TOP + .1, G[1]); goalT = -6; return true;
+};
+let dragging = false;
+canvas.addEventListener('pointerdown', e => { dragging = placeGoal(e) && e.pointerType === 'mouse'; });
+addEventListener('pointermove', e => { if (dragging && e.buttons === 1) placeGoal(e); }, {passive: true});
+addEventListener('pointerup', () => dragging = false);
 
 // ===================================================================================
 // Drone: ModLab's tiny UAV with its 360° camera pod. The ring marks the time-synced sample schedule.
@@ -308,6 +333,50 @@ for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; m4.makeRotationY(
 pod.add(ticks);
 const lit = new THREE.Color(0xff6a1a), off = new THREE.Color(0x3a3a40);
 
+// ===================================================================================
+// M20: DEEP Robotics' wheeled-legged quadruped, schematic. It drives a planned loop around two
+// obstacles; the bright stretch ahead of it is the MPC's 20-step horizon. Motion illustrative.
+// ===================================================================================
+const M20 = new THREE.Group(); M20.position.copy(ST.M); scene.add(M20);
+const rover = new THREE.Group(); M20.add(rover); // faces +x
+const BH = .4, WR = .075;
+{ const b = rbox(.56, .15, .3, .05, shell); b.position.y = BH; rover.add(b);
+  const belly = rbox(.46, .05, .24, .02, graphite); belly.position.y = BH - .09; rover.add(belly);
+  const lid = rbox(.18, .02, .2, .008, graphite); lid.position.set(-.05, BH + .085, 0); rover.add(lid);
+  const eye = rbox(.035, .08, .22, .015, glass); eye.position.set(.29, BH + .01, 0); rover.add(eye);
+  const led = new THREE.Mesh(new THREE.BoxGeometry(.004, .006, .16), signal); led.position.set(.305, BH + .06, 0); rover.add(led); }
+const seg = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), c = cap(r, d.length(), m);
+  c.position.copy(a).addScaledVector(d, .5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return c; };
+const wheels = [];
+[[.21, .2], [.21, -.2], [-.21, .2], [-.21, -.2]].forEach(([x, z]) => {
+  const hip = new THREE.Vector3(x, BH - .02, z), knee = new THREE.Vector3(x - .1, BH - .17, z), foot = new THREE.Vector3(x, WR, z);
+  rover.add(seg(hip, knee, .035, shell), seg(knee, foot, .026, graphite));
+  const kc = cyl(.04, .06, graphite); kc.rotation.x = Math.PI / 2; kc.position.copy(knee); rover.add(kc);
+  const w = new THREE.Group(); w.position.set(x, WR, z + Math.sign(z) * .045); rover.add(w);
+  const tire = cyl(WR, .045, graphite, 32); tire.rotation.x = Math.PI / 2; w.add(tire);
+  const hub = rbox(.08, .03, .05, .01, shell); hub.position.z = Math.sign(z) * .002; w.add(hub); // the bar shows the spin
+  wheels.push(w);
+});
+const obst = [[-.15, .1, .45, .4], [.8, -.2, .34, .34]];
+obst.forEach(([x, z, w, d]) => { const o = rbox(w, .32, d, .03, graphite); o.position.set(x, .16, z); M20.add(o); });
+const route = new THREE.CatmullRomCurve3([[-1.6, 0, -.3], [-1.1, 0, .85], [.3, 0, .95], [1.7, 0, .7], [2, 0, -.4], [1.1, 0, -.95], [-.1, 0, -.55], [-1.1, 0, -.95]]
+  .map(v => new THREE.Vector3(...v).multiplyScalar(.75)), true, 'centripetal');
+const RL = route.getLength(), path = new THREE.Line(new THREE.BufferGeometry().setFromPoints(route.getSpacedPoints(240)),
+  new THREE.LineBasicMaterial({color: 0xff6a1a, transparent: true, opacity: .6}));
+path.position.y = .004; M20.add(path);
+// the MPC horizon as 20 dots (WebGL lines are 1 px, too thin to read)
+const HOR = 20, horizon = new THREE.InstancedMesh(new THREE.CircleGeometry(.03, 16), new THREE.MeshBasicMaterial({color: 0xff6a1a}), HOR);
+horizon.rotation.x = -Math.PI / 2; horizon.position.y = .006; horizon.frustumCulled = false; M20.add(horizon);
+let mU = .1;
+const roverPose = () => {
+  route.getPointAt(mU, rover.position); const tg = route.getTangentAt(mU);
+  rover.rotation.y = Math.atan2(-tg.z, tg.x);
+  for (let h = 0; h < HOR; h++) { route.getPointAt((mU + .03 + h * .006) % 1, tmp); const sc = 1 - h / HOR * .6;
+    horizon.setMatrixAt(h, m4.makeScale(sc, sc, sc).setPosition(tmp.x, -tmp.z, 0)); } // rotated plane: (x, -z)
+  horizon.instanceMatrix.needsUpdate = true;
+};
+roverPose();
+
 // ---------- camera stops: [station, camera offset, look offset] ----------
 const STOP = [
   [ST.Q, [2.3, 1.05, 3.3], [0, .32, 0]],
@@ -315,6 +384,7 @@ const STOP = [
   [ST.H, [-.7, 1.75, 6.2], [-.7, .66, 0]],
   [ST.A, [.35, 3.1, 2.5], [.35, .55, -.05]],
   [ST.D, [1.9, 1.75, 3.3], [0, 1.1, 0]],
+  [ST.M, [.45, 4.6, 5.6], [.45, 0, -.1]],
 ];
 let W = 0, Hh = 0, phone = false;
 const camP = new THREE.Vector3(), camT = new THREE.Vector3(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), focus = new THREE.Vector3();
@@ -337,7 +407,7 @@ let visible = true;
 new IntersectionObserver(es => visible = es[0].isIntersecting).observe(tour);
 
 // ---------- loop ----------
-let qf = 0, acc = 0, mAcc = 0, last = performance.now(), t0 = last, armT = 0;
+let armErr = 0, dT = .6 / .18, qf = 0, acc = 0, mAcc = 0, last = performance.now(), t0 = last, armT = 0;
 pose(0); humPose(0); drawGait(0);
 if (reduce) for (let i = 0; i < 150; i++) mppi(); // reduced motion: settle once on a target, then hold still
 [camP, camT].forEach((v, i) => v.copy(pose0()[i]));
@@ -356,7 +426,7 @@ function tick(now) {
   focus.copy(camT); floorMat.uniforms.uFocus.value.copy(focus);
   key.position.copy(focus).add(vB.set(2.5, 5.5, 3)); key.target.position.copy(focus);
   rim.position.copy(focus).add(vB.set(-3, 2.5, -4)); rim.target.position.copy(focus);
-  const near = st => st.distanceTo(focus) < 6, live = !reduce;
+  const near = st => st.distanceTo(focus) < 6, live = !reduce && !paused;
   // quadruped: advance the recording at 50 steps per second
   if (near(ST.Q) && live) {
     acc += dt * 50;
@@ -368,16 +438,16 @@ function tick(now) {
   }
   if (near(ST.H) && live) { hT += dt; humPose(hT); }
   if (near(ST.A)) { mAcc += dt; armT += dt; goalT += dt;
-    if (mAcc > 1 / 30 && !reduce) { mAcc = 0; const err = mppi(); if ((err < .03 && goalT > 1.2) || goalT > 4.5) newGoal(); }
-    goal.children[1].scale.setScalar(1 + .15 * Math.sin(armT * 4)); }
-  if (near(ST.D)) { const tt = now / 1000;
-    craft.position.y = 1.15 + (live ? .035 * Math.sin(tt * 1.3) : 0); craft.rotation.y = live ? tt * .18 : .6;
-    craft.rotation.z = live ? .03 * Math.sin(tt * .9) : 0; craft.rotation.x = live ? .025 * Math.sin(tt * 1.1) : 0;
+    if (mAcc > 1 / 30 && live) { mAcc = 0; const err = armErr = mppi(); if ((err < .03 && goalT > 1.2) || goalT > 4.5) newGoal(); }
+    if (live) goal.children[1].scale.setScalar(1 + .15 * Math.sin(armT * 4)); }
+  if (near(ST.D)) { if (live) dT += dt; const tt = dT; // own clock, so pausing freezes it in place
+    craft.position.y = 1.15 + .035 * Math.sin(tt * 1.3); craft.rotation.y = tt * .18;
+    craft.rotation.z = .03 * Math.sin(tt * .9); craft.rotation.x = .025 * Math.sin(tt * 1.1);
     if (live) props.forEach(pr => pr.rotation.y += pr.userData.dir * dt * 60);
-    const n = Math.floor(tt * 10) % 40; for (let i = 0; i < 40; i++) ticks.setColorAt(i, (i - n + 40) % 40 < 6 ? lit : off); ticks.instanceColor.needsUpdate = true; }
+    if (live) { const n = Math.floor(tt * 10) % 40; for (let i = 0; i < 40; i++) ticks.setColorAt(i, (i - n + 40) % 40 < 6 ? lit : off); ticks.instanceColor.needsUpdate = true; } }
+  if (near(ST.M) && live) { const v = .55; mU = (mU + v * dt / RL) % 1; roverPose(); wheels.forEach(w => w.rotation.z -= v * dt / WR); }
   renderer.render(scene, cam);
   if (++frames === 2) $('boot').classList.add('done');
-  sShown = s;
 }
 requestAnimationFrame(tick);
-window.__stageInfo = () => ({stops: STOPS, s, hold: hold(s), cam: cam.position.toArray(), qf});
+window.__stageInfo = () => ({stops: STOPS, s, hold: hold(s), cam: cam.position.toArray(), qf, mU, paused, frames, goal: G.slice(), goalT, armErr});

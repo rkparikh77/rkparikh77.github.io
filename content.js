@@ -2,8 +2,11 @@
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CAT = {robotics:['01','02','03','04','05','16','17','18','19','22','24'], learning:['06','07','08','09','10','11','12','13','14'], systems:['15','20','21','23','25']};
+// Project groups: featured robotics first (with my part, the result and its limits), then the rest.
+const CAT = {featured:['01','02','03','04','16','19'], learning:['05','06','07','08','09','10','11','12','13','14','15'], earlier:['17','18','20','21','22','23','24','25']};
+const GROUP = {featured:'Featured robotics', learning:'Machine learning', earlier:'Earlier work'};
 const catOf = id => Object.keys(CAT).find(k => CAT[k].includes(id));
+const count = (path, title) => window.goatcounter && window.goatcounter.count && window.goatcounter.count({path, title, event: true});
 // Skill names on the old site point at projects and at timeline entries; resolve both explicitly.
 // Projects are matched by a word in their title, not by id: ids shift whenever a project is added.
 const TARGET = {'xLAB Quadrupeds':'e0','xLAB Path Following':'e0','Bridge12 Control System':'e3','ModLab 360 Camera':'e1',
@@ -21,24 +24,23 @@ window.SITE.ready = fetch('content.json').then(r => r.json()).then(C => {
  window.SITE.C = C;
  // resolve title words to project ids ('p' + id); timeline targets stay 'eN'
  for (const k in TARGET) if (TARGET[k][0] !== 'e') { const p = C.projects.find(p => p.title.includes(TARGET[k])); console.assert(p, 'skill target not found: ' + k); if (p) TARGET[k] = 'p' + p.id; }
- C.projects.forEach(p => console.assert(catOf(p.id), 'project without a category: ' + p.id));
+ C.projects.forEach(p => console.assert(Object.values(CAT).filter(l => l.includes(p.id)).length === 1, 'project not in exactly one group: ' + p.id));
+ Object.keys(C.featured).forEach(id => console.assert(CAT.featured.includes(id), 'featured facts for a project outside the featured group: ' + id));
  // Metrics keep the old site's exact labels (uppercase in source) in sentence case.
  $('metrics').innerHTML = C.metrics.map(([v,l]) => `<div><b>${esc(v)}</b><span>${esc(label(l))}</span></div>`).join('');
 
- // Projects as cards
- $('index').innerHTML = C.projects.map(p => `<article class="card" id="p-${esc(p.id)}" data-id="${esc(p.id)}" data-cat="${catOf(p.id)}">
-  <button aria-expanded="false"><div class="top mono"><span>${esc(p.id)} · ${esc(catOf(p.id))}</span><span>${esc(p.date)}</span></div>
+ // Projects as cards, in groups; featured cards carry my part, the result and the limits up front
+ const facts = f => f ? `<dl class="facts">${[['My part',f.part],['Result',f.result],['Limits',f.limits]].map(([k,v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '';
+ const card = p => `<article class="card" id="p-${esc(p.id)}" data-id="${esc(p.id)}" data-cat="${catOf(p.id)}">
+  <button aria-expanded="false"><div class="top mono"><span>${esc(p.id)}</span><span>${esc(p.date)}</span></div>
   <h3>${esc(label(p.title))}</h3><p class="sum">${esc(p.desc)}</p><span class="chev">Read more</span></button>
-  <div class="ext"><div class="chips">${p.tech.map(t=>`<span class="mono">${esc(t)}</span>`).join('')}</div>
-  <div class="links">${p.demo?`<a class="more" href="${esc(p.demo)}" target="_blank" rel="noopener">Play live demo</a>`:''}${p.repo?`<a class="more" href="${esc(p.repo)}" target="_blank" rel="noopener">View repository</a>`:''}</div></div></article>`).join('');
+  ${facts(C.featured[p.id])}<div class="ext"><div class="chips">${p.tech.map(t=>`<span class="mono">${esc(t)}</span>`).join('')}</div>
+  <div class="links">${p.demo?`<a class="more" href="${esc(p.demo)}" target="_blank" rel="noopener">Play live demo</a>`:''}${p.repo?`<a class="more" href="${esc(p.repo)}" target="_blank" rel="noopener">View repository</a>`:''}</div></div></article>`;
+ $('index').innerHTML = Object.keys(CAT).map(k => `<h3 class="group">${GROUP[k]}</h3><div class="grid">${C.projects.filter(p => catOf(p.id) === k).map(card).join('')}</div>`).join('');
  const cards = [...document.querySelectorAll('.card')];
- const toggle = c => { const o = c.classList.toggle('open'), b = c.querySelector('button'); b.setAttribute('aria-expanded', o); b.querySelector('.chev').textContent = o ? 'Show less' : 'Read more'; };
+ const toggle = c => { const o = c.classList.toggle('open'), b = c.querySelector('button'); b.setAttribute('aria-expanded', o); b.querySelector('.chev').textContent = o ? 'Show less' : 'Read more';
+  if (o) count('project-' + c.dataset.id, c.querySelector('h3').textContent); };
  cards.forEach(c => c.querySelector('button').onclick = () => toggle(c));
- const F = [['all','All '+C.projects.length],['robotics','Robotics'],['learning','Learning'],['systems','Systems']];
- $('filters').innerHTML = F.map(([k,l],i) => `<button data-f="${k}" aria-pressed="${!i}">${l}</button>`).join('');
- $('filters').onclick = e => { const b = e.target.closest('button'); if (!b) return; const f = b.dataset.f;
-  $('filters').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  cards.forEach(c => c.hidden = f !== 'all' && c.dataset.cat !== f); };
 
  // Skills: select one to light up the cards and timeline entries it maps to.
  C.skills.forEach(s => s.projects.forEach(n => console.assert(TARGET[n], 'unmapped skill target: ' + n)));
@@ -75,7 +77,13 @@ window.SITE.ready = fetch('content.json').then(r => r.json()).then(C => {
  const drawC = () => { const W = fc.clientWidth, H = fc.clientHeight, x0 = 158, bw = W - x0 - 40;
   const bar = (y,v,lab,hl,txt) => `<text x="0" y="${y+15}" fill="${hl?INK:MUTE}" font-weight="${hl?600:400}">${lab}</text><rect x="${x0}" y="${y+2}" width="${bw*v/12}" height="20" rx="4" fill="${hl?ACC:BAR}"/><text x="${x0+bw*v/12+6}" y="${y+16}" fill="${MUTE}">${txt}</text>`;
   fc.innerHTML = `<svg viewBox="0 0 ${W} ${H}" font-family="-apple-system,Inter,sans-serif" font-size="13"><text x="0" y="12" fill="${MUTE}" font-size="12">Runs upright under 40 N·s pushes, of 12</text>${bar(30,9,'My iLQR MPC',true,'9')}${bar(64,4,'Best other of 5',false,'≤ 4')}${bar(98,2,'My fixed-schedule MPC',false,'2')}</svg>`; };
- const ro = new ResizeObserver(() => { drawA(); drawC(); }); ro.observe(fa); ro.observe(fc);
+ // M20 navigation, MuJoCo: MPC vs regulated pure pursuit (profile; 4 scenarios incl. moving pedestrians)
+ const fn = $('figN'), NAV = [['Missions completed, of 8',8,7,8,''],['Collisions',0,1,1,''],['Tracking error, rms',3.1,4.6,5,' cm']];
+ const drawN = () => { const W = fn.clientWidth, x0 = 96, bw = W - x0 - 56;
+  fn.innerHTML = `<svg viewBox="0 0 ${W} 180" font-family="-apple-system,Inter,sans-serif" font-size="13">` + NAV.map(([n,a,b,max,u],i) => { const y = i*60;
+   const row = (yy,v,lab,hl) => `<text x="0" y="${yy+11}" fill="${hl?INK:MUTE}" font-weight="${hl?600:400}">${lab}</text><rect x="${x0}" y="${yy+1}" width="${Math.max(2,bw*v/max)}" height="13" rx="3" fill="${hl?ACC:BAR}"/><text x="${x0+Math.max(2,bw*v/max)+6}" y="${yy+12}" fill="${MUTE}">${v}${u}</text>`;
+   return `<text x="0" y="${y+12}" fill="${MUTE}" font-size="12">${n}</text>${row(y+18,a,'MPC',true)}${row(y+36,b,'Pure pursuit',false)}`; }).join('') + `</svg>`; };
+ const ro = new ResizeObserver(() => { drawA(); drawC(); drawN(); }); ro.observe(fa); ro.observe(fc); ro.observe(fn);
 
  // Real vs imagined frames (robot-world-model/results/raw.npz, held-out episodes)
  const D = [['Real camera',0],['Imagined, multi-step',2],['Imagined, one-step',4]];
@@ -84,7 +92,7 @@ window.SITE.ready = fetch('content.json').then(r => r.json()).then(C => {
  const frame = () => { if (!img.complete) return; cv.forEach((c,i) => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, f*64, D[i][1]*64, 64, 64, 0, 0, 64, 64); }); };
  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
  img.onload = () => { if (still) f = 24; frame(); }; img.src = 'dreams.png';
- if (!still) setInterval(() => { if (!document.hidden) { f = (f+1) % 25; frame(); } }, 180);
+ if (!still) setInterval(() => { if (!document.hidden && !document.documentElement.classList.contains('paused')) { f = (f+1) % 25; frame(); } }, 180);
 
  // Nav state
  const secs = [...document.querySelectorAll('main>section')];
@@ -92,6 +100,10 @@ window.SITE.ready = fetch('content.json').then(r => r.json()).then(C => {
  secs.forEach(s => io.observe(s));
  return C;
 }).catch(err => { console.error(err); document.getElementById('index').textContent = 'Content failed to load.'; });
+
+// Analytics: GoatCounter, only when <meta name="goatcounter"> holds the site's count URL (no cookies).
+const gc = document.querySelector('meta[name=goatcounter]')?.content;
+if (gc) { const t = document.createElement('script'); t.async = true; t.src = 'https://gc.zgo.at/count.js'; t.dataset.goatcounter = gc; document.head.appendChild(t); }
 
 // Menu
 const menu = $('menu');

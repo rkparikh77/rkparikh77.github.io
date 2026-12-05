@@ -3,11 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rahil Parikh · Robotics</title>
-<meta name="description" content="Rahil Parikh, M.S.E. Robotics at Penn GRASP: legged locomotion, contact-implicit MPC, world models and embedded camera firmware.">
+<title>Rahil Parikh · Robotics: MPC, legged robots, robot learning</title>
+<meta name="description" content="Rahil Parikh, M.S.E. Robotics at Penn GRASP, seeking a Summer 2027 robotics internship: legged locomotion, contact-implicit MPC, world models, navigation and real-time control software.">
+<link rel="canonical" href="https://rkparikh77.github.io/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rkparikh77.github.io/">
 <meta property="og:title" content="Rahil Parikh · Robotics">
 <meta property="og:description" content="Quadrupeds, humanoids, arms and drones: research at Penn GRASP, xLAB and ModLab.">
+<meta property="og:image" content="https://rkparikh77.github.io/share.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#000000">
+<!-- Analytics: create a GoatCounter site, then put its count URL here, e.g. https://CODE.goatcounter.com/count. Empty = no analytics. -->
+<meta name="goatcounter" content="">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Rahil Parikh","url":"https://rkparikh77.github.io/","jobTitle":"M.S.E. Robotics student and robotics researcher","email":"mailto:rahilpar@engineering.upenn.edu","affiliation":{"@type":"CollegeOrUniversity","name":"University of Pennsylvania, GRASP Laboratory"},"alumniOf":{"@type":"CollegeOrUniversity","name":"Worcester Polytechnic Institute"},"knowsAbout":["Model predictive control","Legged locomotion","Reinforcement learning","World models","Robot navigation","Real-time C++"],"sameAs":["https://www.linkedin.com/in/rahilp7/","https://github.com/rkparikh77"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -58,7 +68,9 @@ a{color:inherit}
 .cap h1{font-size:clamp(56px,8vw,96px);line-height:1.02;font-weight:700;letter-spacing:-.035em;margin:0 0 18px}
 .cap h2{font-size:clamp(40px,5vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:0 0 16px;text-wrap:balance}
 .cap p{font-size:19px;line-height:1.42;color:#c7c7cc;margin:0 0 18px;letter-spacing:-.02em}
-.cap .tag{font-size:14px;color:#a1a1a6;margin:-6px 0 24px}
+.cap .tag{font-size:14px;color:#a1a1a6;margin:-6px 0 14px}
+.cap p.also{font-size:15px;margin:14px 0 0}
+.cap .seek{font-size:17px;color:#f5f5f7;font-weight:500;margin:0 0 22px}
 .stats{display:flex;gap:34px;flex-wrap:wrap;margin:6px 0 4px}
 .stats b{display:block;font-size:44px;font-weight:600;letter-spacing:-.03em;line-height:1.05}
 .stats span{font-size:14px;color:#a1a1a6}
@@ -66,7 +78,9 @@ a{color:inherit}
 .note{font-size:12px;color:#8e8e93;margin-top:12px;letter-spacing:-.01em}
 .hud{position:absolute;right:max(22px,calc((100vw - 1180px)/2));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;font-size:12px;color:#a1a1a6}
 .hud .bar{width:2px;height:140px;background:rgba(255,255,255,.18);border-radius:2px;position:relative;overflow:hidden}
-.hud .bar i{position:absolute;left:0;top:0;width:100%;background:#f5f5f7;height:0}
+.hud .bar i{position:absolute;inset:0;background:#f5f5f7;transform:scaleY(0);transform-origin:top}
+.pause{position:absolute;left:max(22px,calc((100vw - 1180px)/2));bottom:22px;min-height:44px;padding:0 16px;border-radius:980px;border:0;background:rgba(255,255,255,.1);color:#d1d1d6;font:inherit;font-size:14px;cursor:pointer;transition:background .2s,color .2s}
+.pause:hover{background:rgba(255,255,255,.18);color:#fff}
 .hud .vert{writing-mode:vertical-rl;letter-spacing:.04em}
 .skiptour{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:14px;color:#a1a1a6;text-decoration:none;min-height:44px;display:flex;align-items:center;gap:6px;transition:color .2s}
 .skiptour:hover{color:#fff}
@@ -99,12 +113,13 @@ section.ch{padding:clamp(80px,11vw,150px) max(22px,calc((100vw - 1180px)/2))}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
 .dream{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .dream canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:12px;display:block;background:#000}
+.stats.light b{color:var(--ink)}.stats.light span{color:var(--ink2)}.stats.light{gap:28px;margin-top:auto}
 .dream small{display:block;font-size:12px;color:var(--ink2);margin-top:6px}
 /* systems */
-.filters{display:flex;gap:8px;flex-wrap:wrap;margin:-12px 0 28px}
-.filters button{min-height:36px;padding:0 16px;border-radius:980px;border:0;background:#e8e8ed;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;transition:background .2s,color .2s}
-.filters button:hover{background:#dcdce1}
-.filters button[aria-pressed=true]{background:var(--ink);color:#fff}
+.group{font-size:28px;font-weight:600;letter-spacing:-.025em;margin:56px 0 20px}.group:first-child{margin-top:0}
+.facts{margin:-6px 26px 20px;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:14px}
+.facts div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px}
+.facts dt{font-weight:600;color:var(--ink)}.facts dd{margin:0;color:#424245}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:20px;align-items:start}
 .card{background:#fff;border-radius:var(--r);overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,outline-color .3s;outline:2px solid transparent;outline-offset:-2px}
 .ch.alt .card{background:#fff}.ch:not(.alt) .card{background:var(--alt)}
@@ -184,14 +199,15 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
  .scrim{background:linear-gradient(0deg,rgba(0,0,0,.96) 0%,rgba(0,0,0,.88) 46%,rgba(0,0,0,0) 66%)}
  .cap{top:auto;bottom:70px;transform:translateY(10px)}.cap.on{transform:none}
  .hud{top:72px;transform:none;right:16px}.hud .bar{height:70px}
- .read{display:none}}
+ .read{display:none}
+ .pause{left:16px;top:72px;bottom:auto}}
 @media(max-width:1000px){.bento{grid-template-columns:1fr 1fr}.tile.w3,.tile.w2,.tile.w4{grid-column:span 2}.skills{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){
  .gnav ul{display:none}.gnav .menu{display:inline-flex;min-height:44px;min-width:44px;align-items:center;justify-content:center;background:none;border:0;color:#f5f5f7;font:inherit;font-size:14px}
  .gnav.open ul{display:flex;position:fixed;inset:48px 0 auto;flex-direction:column;background:rgba(0,0,0,.95);padding:10px 22px 22px}
  .gnav.open ul a{font-size:22px;font-weight:600;color:#f5f5f7}
  .cap h1{font-size:52px}.cap h2{font-size:36px}.cap p{font-size:17px;margin-bottom:12px}
- .stats{gap:22px}.stats b{font-size:32px}
+ .stats{gap:22px}.stats b{font-size:32px}.stats>div{flex:1 1 0}.cap .desk{display:none}
  .perf{grid-template-columns:1fr}.perf div{padding:22px 0;border-bottom:1px solid var(--line)}
  .bento,.skills{grid-template-columns:1fr}.tile.w3,.tile.w2,.tile.w4{grid-column:auto}
  .grid{grid-template-columns:1fr}
@@ -200,6 +216,8 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
  .btn{flex:1;padding:11px 14px}
 }
 /* no WebGL or CDN blocked: the tour becomes a plain stack of captions */
+/* ?share: clean frame for the social card (tools: headless Chrome, 1200x630) */
+.share .pause,.share .skiptour,.share .hud,.share .read{display:none}
 .tour.flat{height:auto!important}.tour.flat .stage{position:relative;height:auto;padding:90px 0 40px}
 .tour.flat .cap{position:relative;opacity:1;visibility:visible;transform:none;top:auto;bottom:auto;margin:0 0 70px}
 .tour.flat .scrim,.tour.flat .hud,.tour.flat .read,.tour.flat .skiptour,.tour.flat canvas.gait{display:none}
@@ -208,6 +226,7 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
+<script>if (location.search === '?share') document.documentElement.classList.add('share');</script>
 <a class="skip" href="#main">Skip to content</a>
 <div class="boot" id="boot" aria-hidden="true"></div>
 <nav class="gnav" id="nav" aria-label="Main">
@@ -216,7 +235,7 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
  <ul id="navlist"><li><a href="#figures">Research</a></li><li><a href="#systems">Projects</a></li><li><a href="#skills">Skills</a></li><li><a href="#timeline">Timeline</a></li><li><a href="#recognition">Recognition</a></li><li><a href="#contact">Contact</a></li></ul>
 </nav>
 <main id="main">
-<section class="tour" id="top" aria-label="Robot tour" style="height:calc(5 * 130svh)">
+<section class="tour" id="top" aria-label="Robot tour" style="height:calc(6 * 130svh)">
  <div class="stage">
   <canvas id="stage" aria-hidden="true"></canvas>
   <div class="scrim"></div>
@@ -225,7 +244,8 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
    <h1>Rahil Parikh</h1>
    <p>M.S.E. Robotics @ Penn GRASP | Robotics Researcher, xLAB &amp; ModLab | Controls, Robot Learning &amp; ML Systems</p>
    <p class="tag mono">// Building autonomous systems for tomorrow</p>
-   <div class="btns"><a class="btn" href="#systems">View projects</a><a class="btn ghost" href="#skills">Explore skills</a><a class="more" href="https://rkparikh77.github.io/resume.pdf" target="_blank" rel="noopener">Resume</a></div>
+   <p class="seek">Seeking a Summer 2027 robotics internship (May – Aug 2027).</p>
+   <div class="btns"><a class="btn" href="https://rkparikh77.github.io/resume.pdf" target="_blank" rel="noopener">Résumé (PDF)</a><a class="btn ghost" href="#systems">View projects</a><a class="more" href="#skills">Explore skills</a></div>
   </article>
   <article class="cap" data-stop="1">
    <p class="eyebrow">Legged locomotion</p>
@@ -247,7 +267,7 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
    <h2>It plans in its own imagination.</h2>
    <p>The arm from the project, rebuilt link for link: three joints, 13, 11 and 8 cm. A learned model replaces the simulator inside MPPI, so the planner samples futures it imagines.</p>
    <div class="stats"><div><b>69%</b><span>reach success, vs 73% true sim</span></div><div><b>5.3 ms</b><span>per plan</span></div></div>
-   <div class="note">Live: MPPI runs in your browser on the arm's exact kinematics. Grey: sampled rollouts. Project results are from simulation, one seed.</div>
+   <div class="note">Live: MPPI runs in your browser on the arm's exact kinematics. Click or drag on the floor to move the target. Grey: sampled rollouts. Project results are from simulation, one seed.</div>
   </article>
   <article class="cap" data-stop="4">
    <p class="eyebrow">Embedded perception</p>
@@ -256,8 +276,17 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
    <div class="stats"><div><b>14% → 0.8%</b><span>brightness variation</span></div><div><b>40 Hz</b><span>absolute-time sampling</span></div></div>
    <div class="note">Airframe illustrative. The ring marks evenly spaced sample ticks, slowed down; it is not real time.</div>
   </article>
-  <div class="hud" aria-hidden="true"><span class="mono" id="cnt">01</span><div class="bar"><i id="bar"></i></div><span class="mono">05</span></div>
+  <article class="cap" data-stop="5">
+   <p class="eyebrow">Wheeled-legged navigation · xLAB</p>
+   <h2>Legs for the curb. Wheels for the rest.</h2>
+   <p class="desk">My navigation stack for DEEP Robotics' M20: particle-filter localization, A* and RRT* planning, and a linear time-varying MPC with a median solve of about 2 ms.</p>
+   <div class="stats"><div><b>8/8</b><span>missions, 0 collisions; pure pursuit 7/8, 1</span></div><div><b>3.1 cm</b><span>rms tracking; pure pursuit 4.6 cm</span></div></div>
+   <p class="also">On the real M20 Pro, an RL locomotion policy I trained in Isaac Lab, on our team's Skatebots rewards, turns more responsively and moves more smoothly than the stock policy. Qualitative only, no measured numbers yet.</p>
+   <div class="note">Motion illustrative. Navigation results are from MuJoCo simulation; the stack has not run on the real M20. Bright orange: the MPC's 20-step horizon.</div>
+  </article>
+  <div class="hud" aria-hidden="true"><span class="mono" id="cnt">01</span><div class="bar"><i id="bar"></i></div><span class="mono">06</span></div>
   <div class="read mono" id="read" aria-hidden="true">ANYmal-C · recorded rollout<br>step <b id="rt">000</b> / 500 · stance <b id="rs">0/4</b></div>
+  <button class="pause" id="pause" type="button">Pause motion</button>
   <a class="skiptour" href="#performance">Skip the tour ↓</a>
  </div>
 </section>
@@ -270,20 +299,21 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
 
 <section class="ch alt" id="figures">
  <h2>The research, in figures.</h2>
- <p class="lede">Four lines of work at Penn: <b>whole-body control through contact</b>, perception that moves with the gait, the gap between reward and behaviour, and planning inside a learned model.</p>
+ <p class="lede">Research at Penn, and the production work before it: <b>whole-body control through contact</b>, perception that moves with the gait, the gap between reward and behaviour, planning inside a learned model, navigation for a wheeled-legged robot, and control software in daily use.</p>
  <div class="bento">
   <article class="tile w3"><span class="k">CLIP2CONTACT</span><h3>Contact-implicit MPC for humanoids.</h3><p>Co-developed with a team of 3. My iLQR MPC stayed upright through 40 N·s pushes in 9 of 12 runs; no other controller managed more than 4. Simulation only.</p><div class="fig" id="figC" role="img" aria-label="Runs upright under pushes, out of 12: my iLQR MPC 9, every other controller 4 or fewer"></div></article>
   <article class="tile w3"><span class="k">Reward–behaviour gap</span><h3>More reward, less walking.</h3><p>Leave-one-out ablation on ANYmal-C: removing foot slip raised reward +29.5% while cutting walking distance 30%.</p><div class="fig" id="figA" role="img" aria-label="Mean reward over the last 50 iterations for each ablation"></div></article>
   <article class="tile w4"><span class="k">Robot world model</span><h3>What it sees, and what it imagines.</h3><p>Held-out episodes: the real camera beside the model's own predictions. Multi-step training keeps the imagined arm on track.</p><div class="dream" id="dream"></div></article>
   <article class="tile w2"><span class="k">GazeGait · in progress</span><h3>Learning where to look.</h3><p>A quadruped whose pan-tilt depth camera is policy-controlled: one recurrent policy outputs joint targets and gaze commands, rewarded by information gain on future foothold heights.</p></article>
+  <article class="tile w3"><span class="k">M20 navigation · xLAB</span><h3>MPC against pure pursuit.</h3><p>My stack on DEEP Robotics' M20 model and its RL locomotion policy, four scenarios including moving pedestrians. MuJoCo simulation; not yet run on the real robot.</p><div class="fig" id="figN" role="img" aria-label="In simulation: MPC 8 of 8 missions with 0 collisions and 3.1 cm rms tracking; pure pursuit 7 of 8 with 1 collision and 4.6 cm"></div></article>
+  <article class="tile w3"><span class="k">Bridge12 Technologies · 2023–2026</span><h3>Control software in daily use.</h3><p>Sole author of a 47,000-line real-time, multithreaded Qt/C++ control system coordinating 8+ instruments, used every day at 5+ research sites. FPGA hardware interlocks enforce the fail-safe transitions.</p><div class="stats light"><div><b>70%</b><span>lower closed-loop latency, 5.0 s → 1.5 s, with asynchronous ZeroMQ</span></div><div><b>47k</b><span>lines of C++, sole author</span></div></div></article>
  </div>
 </section>
 
 <section class="ch" id="systems">
  <h2>Projects.</h2>
- <p class="lede">All 25 projects, from humanoid MPC to an emoticon compiler. Select a card for the full write-up and links.</p>
- <div class="filters" id="filters" role="group" aria-label="Filter projects"></div>
- <div class="grid" id="index"></div>
+ <p class="lede">All 25 projects, from humanoid MPC to an emoticon compiler. The featured robotics work says what was mine, what it achieved and where it stops. Select a card for the full write-up and links.</p>
+ <div id="index"></div>
 </section>
 
 <section class="ch alt" id="skills">

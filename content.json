@@ -554,5 +554,37 @@
   "linkedin": "https://www.linkedin.com/in/rahilp7/",
   "github": "https://github.com/rkparikh77",
   "resume": "https://rkparikh77.github.io/resume.pdf"
+ },
+ "featured": {
+  "01": {
+   "part": "Co-developed in a team of 3. Mine: the contact-implicit iLQR MPC, the fixed-schedule MPC, the evaluation pipeline and the baseline integration.",
+   "result": "12/12 runs upright; 9/12 upright under 40 N·s pushes vs 4/12 or fewer for every other controller; 33 mm MPJPE, best of 6.",
+   "limits": "Simulation only (MuJoCo, Drake); 302 ms per plan, not real time; the RL baseline was integrated, not trained."
+  },
+  "02": {
+   "part": "The recurrent gait-and-gaze policy, the information-gain reward and its exploit-proofing, and the five-condition ablation.",
+   "result": "In progress.",
+   "limits": "Isaac Lab simulation; no verified result numbers yet."
+  },
+  "03": {
+   "part": "Four PPO policies on ANYmal-C, the leave-one-out reward ablation, the evaluation harness, and the fix for a silent checkpoint-loading bug.",
+   "result": "Trotting gaits verified on held-out terrain; removing foot slip raised reward +29.5% but cut walking distance 30%.",
+   "limits": "Isaac Lab simulation."
+  },
+  "04": {
+   "part": "The 6.0M-parameter latent world model, its 10-step rollout training and the MPPI planner that runs inside it.",
+   "result": "69% of 100 targets reached vs 73% with the true simulator, at 5.3 ms per plan.",
+   "limits": "Simulation only; one seed, so 69 vs 73 is within noise; the fingertip head used ground-truth supervision."
+  },
+  "16": {
+   "part": "Led a 12-person team and owned the real-time C++ control loop: inverse-kinematics gait generation with ZMP balance feedback.",
+   "result": "Sub-50 ms reactive balance on hardware and sustained partial walking.",
+   "limits": "Team capstone at WPI; walking was partial."
+  },
+  "19": {
+   "part": "Lead software developer: 2D SLAM, AMCL localization, A* planning and Kalman-filtered LiDAR–odometry fusion.",
+   "result": "Collision-free navigation of a multi-room environment on hardware.",
+   "limits": "Team course project, 2021."
+  }
  }
 }

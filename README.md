@@ -3,6 +3,9 @@
 > **Site versions.** `master` serves the current site: a 3D robot tour (`index.html`, `stage.js`) with all content in `content.json`.
 > The previous site is kept whole on the **`legacy-site`** branch. To switch back, go to Settings → Pages and set the branch to `legacy-site` (folder `/`).
 > To edit content, change `content.json`; `tools/check-content.js` (paste into the browser console) checks every item renders and blocks claims the candidate profile rules out (old G1 numbers, the 19% lap time without "simulation", "GPT"), and `python3 tools/test_arm_mppi.py` tests the arm planner.
+> Featured projects: put the id in `CAT.featured` (content.js) and its "My part / Result / Limits" lines under `featured` in `content.json`. Every project id must sit in exactly one group of `CAT`.
+> `python3 tools/compress_anymal.py --check` confirms the gait recording is rounded without changing the replay. The share card `share.jpg` is a headless-Chrome capture of `/?share` at 1200×630.
+> Analytics are off until you create a GoatCounter site and put its count URL in `<meta name="goatcounter">` in `index.html`; project-card opens are then counted as events.
 
 <div align="center">
 
