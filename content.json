@@ -103,9 +103,10 @@
    "id": "01",
    "title": "CLIP2CONTACT — CONTACT-IMPLICIT MPC FOR HUMANOIDS",
    "date": "OCT 2026 - PRESENT",
-   "desc": "Whole-body contact-implicit MPC for the 29-joint Unitree G1 in MuJoCo (team of 3). I built the evaluation and visualization pipeline: model registry, standard trajectory format, multi-seed sweeps, live 3D viewer, and success, tracking-error, foot-slip and jerk metrics. Integrated a pretrained RL policy as a baseline through onnxruntime. Our MPC reached 9/9 success with about 8.8× lower tracking error than the baselines.",
+   "desc": "Co-developed with a team of 3 (MEAM 5170): a simulated 29-DoF Unitree G1 tracks four LAFAN1 motion-capture clips, and we compared six controllers in MuJoCo and Drake. I built the contact-implicit iLQR MPC (iLQR every 20 ms over a 0.6 s horizon, TV-LQR feedback at 500 Hz) and a fixed contact schedule MPC, plus the shared evaluation pipeline, and integrated a pretrained RL policy (BeyondMimic) and a sampling MPC as baselines. My iLQR MPC stayed upright in 12/12 runs in MuJoCo and 10/12 in Drake, had the lowest posture error of the six (33 mm MPJPE), and stayed up under 40 N·s pushes in 9/12 runs against 4/12 or fewer for every other controller. Simulation only: 302 ms per plan, not real time.",
    "tech": [
     "MUJOCO",
+    "DRAKE",
     "MPC",
     "ILQR",
     "ONNXRUNTIME",
@@ -127,7 +128,7 @@
    "id": "03",
    "title": "QUADRUPED LOCOMOTION · DEEP RL",
    "date": "NOV 2025 - MAR 2026",
-   "desc": "Four PPO locomotion policies on ANYmal-C across 4,096 parallel environments and a flat/slope/stairs terrain curriculum. Leave-one-out reward ablation quantifying the reward–behavior gap: removing foot slip raised reward +32.6% while halving walking distance; terrain clearance was most valuable at −20.2% task return when removed.",
+   "desc": "Four PPO locomotion policies on ANYmal-C across 4,096 parallel environments and a flat/slope/stairs terrain curriculum. Leave-one-out reward ablation quantifying the reward–behavior gap: removing foot slip raised reward +29.5% while cutting walking distance 30%; terrain clearance was most valuable at −20.8% task return when removed.",
    "tech": [
     "ISAAC LAB",
     "RSL-RL",
@@ -139,7 +140,7 @@
    "id": "04",
    "title": "ROBOT WORLD MODEL — PLANNING IN IMAGINATION",
    "date": "NOV 2026",
-   "desc": "A 6M-parameter latent world model of a MuJoCo robot arm, learned from camera images, used in place of the simulator for sampling-based MPC (MPPI). Planning inside the learned model reaches 69% of random targets at 5 ms per plan, against 73% for the same planner with the ground-truth simulator. Training on multi-step imagined rollouts raised success from 9% to 69%.",
+   "desc": "A 6M-parameter latent world model of a MuJoCo robot arm, learned from camera images, used in place of the simulator for sampling-based MPC (MPPI). Planning inside the learned model reaches 69% of random targets at 5.3 ms per plan, against 73% for the same planner with the ground-truth simulator. Training on multi-step imagined rollouts raised success from 9% to 69%.",
    "tech": [
     "WORLD MODELS",
     "MUJOCO",
@@ -276,7 +277,7 @@
   },
   {
    "id": "14",
-   "title": "LORA FINE-TUNING: 0.6B MODEL VS GPT",
+   "title": "LORA FINE-TUNING: 0.6B MODEL VS GPT-OSS-20B",
    "date": "NOV 2026",
    "desc": "Fine-tuned Qwen3-0.6B with LoRA on Banking77 to 93.5% accuracy over 77 intents, against 83.3% for zero-shot gpt-oss-20b, a 35× larger model. Runs on-device at 85 ms per message, with calibrated confidence and a small-model-first cascade.",
    "tech": [
@@ -303,7 +304,7 @@
   {
    "id": "16",
    "title": "HURON — BIPEDAL HUMANOID",
-   "date": "AUG 2022 - MAY 2023",
+   "date": "AUG 2022 - AUG 2024",
    "desc": "Senior capstone. Led a 12-person team and owned the controls stack — foot-force stability-margin analysis and IK gait generation with ZMP feedback, sub-50 ms reactive balance on hardware. Secured $15,000 in prototype funding.",
    "tech": [
     "C++",
@@ -431,8 +432,8 @@
    "points": [
     "Built a lossless rosbag replay tool and Dockerized ROS 1/ROS 2 stacks so the full robot stack can be tested on real recorded sensor data, after tracing the velocity-command path across the 50 kg robot's three onboard computers",
     "Removed false braking caused by 6 m/s odometry spikes with median-filtered speed estimation",
-    "Cut failures under CPU load from 3/24 to 0/24 laps by reproducing a classifier bug in a 72-lap seeded soak test",
-    "Cut lap time 19% and stops from 8 to 0 with a new path follower, deployed on the real robot in watch-only mode behind safety interlocks, with 28 automated tests"
+    "Cut failures under CPU load in the team's LiDAR terrain-classification node from 3/24 to 0/24 laps by reproducing an obstacle-misclassification bug in a 72-lap seeded soak test and prototyping a fix",
+    "Built a smooth-trajectory path follower that cut lap time 19% (202 s to 163 s) and stops from 8 to 0, measured in simulation and on a fake robot running the real code; it runs on the 50 kg X30 in watch-only mode behind safety interlocks, with 28 automated tests"
    ]
   },
   {
@@ -540,12 +541,12 @@
    "LATENCY REDUCED"
   ],
   [
-   "8.8×",
-   "LOWER MPC TRACKING ERROR"
+   "9/12",
+   "UPRIGHT UNDER PUSHES, HUMANOID MPC IN SIMULATION"
   ],
   [
    "−19%",
-   "QUADRUPED LAP TIME"
+   "QUADRUPED LAP TIME, IN SIMULATION"
   ]
  ],
  "links": {

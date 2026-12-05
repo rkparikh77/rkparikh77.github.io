@@ -13,6 +13,13 @@
   ['M.S.E. Robotics @ Penn GRASP | Robotics Researcher, xLAB & ModLab | Controls, Robot Learning & ML Systems', 'Building autonomous systems for tomorrow',
    'Ready to collaborate on next-generation robotics & AI systems', 'Leave a message, draw a doodle', 'Brush size', 'Erase', 'Clear'].forEach(s => chk(s, 'static'));
   ['mailto:rahilpar@engineering.upenn.edu', 'https://www.linkedin.com/in/rahilp7/', 'https://github.com/rkparikh77', 'https://rkparikh77.github.io/resume.pdf'].forEach(link);
+  // Claims guard: wording the candidate profile rules out (old benchmark numbers, hardware implications, 'GPT').
+  const BAN = ['8.8×', '9/9', '32.6', 'halving', '20.2%', 'vs gpt ', 'vs gpt\n', 'deployed systems', 'quadruped deployment', 'real-time mpc'];
+  BAN.forEach(b => { if (T.includes(b)) miss.push('banned claim: ' + b); });
+  if (/vs gpt(?!-oss)/.test(T)) miss.push('banned claim: GPT without -oss-20b');
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) if (n.textContent.includes('19%')) {
+    const box = n.parentElement.closest('li,p,article,div'); if (!/simulation/i.test(box.textContent)) miss.push('19% without "simulation": ' + box.textContent.trim().slice(0, 60)); }
   const counts = {projects: document.querySelectorAll('.card').length, skills: document.querySelectorAll('#skillBtns button').length,
     timeline: document.querySelectorAll('.ti').length, certs: document.querySelectorAll('.cert').length, metrics: document.querySelectorAll('#metrics div').length};
   const want = {projects: 25, skills: 8, timeline: 6, certs: 7, metrics: 3};

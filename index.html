@@ -213,7 +213,7 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
 <nav class="gnav" id="nav" aria-label="Main">
  <a class="me" href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Rahil Parikh</a>
  <button class="menu" id="menu" aria-expanded="false" aria-controls="navlist">Menu</button>
- <ul id="navlist"><li><a href="#figures">Research</a></li><li><a href="#systems">Systems</a></li><li><a href="#skills">Skills</a></li><li><a href="#timeline">Timeline</a></li><li><a href="#recognition">Recognition</a></li><li><a href="#contact">Contact</a></li></ul>
+ <ul id="navlist"><li><a href="#figures">Research</a></li><li><a href="#systems">Projects</a></li><li><a href="#skills">Skills</a></li><li><a href="#timeline">Timeline</a></li><li><a href="#recognition">Recognition</a></li><li><a href="#contact">Contact</a></li></ul>
 </nav>
 <main id="main">
 <section class="tour" id="top" aria-label="Robot tour" style="height:calc(5 * 130svh)">
@@ -225,29 +225,29 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
    <h1>Rahil Parikh</h1>
    <p>M.S.E. Robotics @ Penn GRASP | Robotics Researcher, xLAB &amp; ModLab | Controls, Robot Learning &amp; ML Systems</p>
    <p class="tag mono">// Building autonomous systems for tomorrow</p>
-   <div class="btns"><a class="btn" href="#systems">View systems</a><a class="btn ghost" href="#skills">Explore skills</a><a class="more" href="https://rkparikh77.github.io/resume.pdf" target="_blank" rel="noopener">Resume</a></div>
+   <div class="btns"><a class="btn" href="#systems">View projects</a><a class="btn ghost" href="#skills">Explore skills</a><a class="more" href="https://rkparikh77.github.io/resume.pdf" target="_blank" rel="noopener">Resume</a></div>
   </article>
   <article class="cap" data-stop="1">
    <p class="eyebrow">Legged locomotion</p>
    <h2>Four legs. Real rollout.</h2>
-   <p>This is a PPO policy on ANYmal-C, replayed from its recorded joint angles, body pose and foot forces in Isaac Lab. On the X30 Pro at xLAB, a new path follower cut lap time 19%.</p>
-   <div class="stats"><div><b>−19%</b><span>lap time, xLAB</span></div><div><b>0/24</b><span>failures under CPU load</span></div></div>
+   <p>This is a PPO policy on ANYmal-C, replayed from its recorded joint angles, body pose and foot forces in Isaac Lab. At xLAB, my path follower for the X30 Pro cut lap time 19% in simulation and on a fake robot running the real code.</p>
+   <div class="stats"><div><b>−19%</b><span>lap time, in simulation</span></div><div><b>3 → 0</b><span>failed laps of 24, team's terrain node</span></div></div>
    <canvas class="gait" id="gait" aria-label="Foot contact schedule from the recorded rollout"></canvas>
    <div class="note">Orange: feet in contact (LF, RF, LH, RH), last 150 control steps of the recording.</div>
   </article>
   <article class="cap" data-stop="2">
    <p class="eyebrow">Whole-body control</p>
    <h2>Contact, planned not avoided.</h2>
-   <p>CLIP2CONTACT: contact-implicit MPC for the 29-joint Unitree G1 in MuJoCo. I built the evaluation and visualization pipeline and the RL baseline.</p>
-   <div class="stats"><div><b>8.8×</b><span>lower tracking error</span></div><div><b>9/9</b><span>success</span></div></div>
-   <div class="note">The humanoid's walk here is a schematic gait, not CLIP2CONTACT output.</div>
+   <p>CLIP2CONTACT, co-developed with a team of 3: whole-body MPC for a simulated 29-DoF Unitree G1 tracking motion capture. My contact-implicit iLQR MPC was the best of six controllers.</p>
+   <div class="stats"><div><b>12/12</b><span>runs upright</span></div><div><b>9/12</b><span>upright under pushes; others ≤ 4/12</span></div></div>
+   <div class="note">Simulation only: 302 ms per plan, not real time. The humanoid's walk here is a schematic gait, not CLIP2CONTACT output.</div>
   </article>
   <article class="cap" data-stop="3">
    <p class="eyebrow">World models</p>
    <h2>It plans in its own imagination.</h2>
    <p>The arm from the project, rebuilt link for link: three joints, 13, 11 and 8 cm. A learned model replaces the simulator inside MPPI, so the planner samples futures it imagines.</p>
-   <div class="stats"><div><b>69%</b><span>reach success, vs 73% true sim</span></div><div><b>5 ms</b><span>per plan</span></div></div>
-   <div class="note">Live: MPPI runs in your browser on the arm's exact kinematics. Grey: sampled rollouts.</div>
+   <div class="stats"><div><b>69%</b><span>reach success, vs 73% true sim</span></div><div><b>5.3 ms</b><span>per plan</span></div></div>
+   <div class="note">Live: MPPI runs in your browser on the arm's exact kinematics. Grey: sampled rollouts. Project results are from simulation, one seed.</div>
   </article>
   <article class="cap" data-stop="4">
    <p class="eyebrow">Embedded perception</p>
@@ -264,7 +264,7 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
 
 <section class="ch" id="performance">
  <h2>Performance metrics.</h2>
- <p class="lede">Measured on hardware and in simulation, across control systems, humanoid MPC and quadruped deployment.</p>
+ <p class="lede">Latency measured on production hardware at Bridge12. The humanoid and quadruped results are from simulation.</p>
  <div class="perf" id="metrics"></div>
 </section>
 
@@ -272,15 +272,15 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
  <h2>The research, in figures.</h2>
  <p class="lede">Four lines of work at Penn: <b>whole-body control through contact</b>, perception that moves with the gait, the gap between reward and behaviour, and planning inside a learned model.</p>
  <div class="bento">
-  <article class="tile w3"><span class="k">CLIP2CONTACT</span><h3>Contact-implicit MPC for humanoids.</h3><p>Our MPC reached 9/9 success with about 8.8× lower tracking error than the baselines.</p><div class="fig" id="figC" role="img" aria-label="Tracking error relative to baselines, and success count"></div></article>
-  <article class="tile w3"><span class="k">Reward–behaviour gap</span><h3>More reward, half the walking.</h3><p>Leave-one-out ablation on ANYmal-C: removing foot slip raised reward +32.6% while halving walking distance.</p><div class="fig" id="figA" role="img" aria-label="Mean reward over the last 50 iterations for each ablation"></div></article>
+  <article class="tile w3"><span class="k">CLIP2CONTACT</span><h3>Contact-implicit MPC for humanoids.</h3><p>Co-developed with a team of 3. My iLQR MPC stayed upright through 40 N·s pushes in 9 of 12 runs; no other controller managed more than 4. Simulation only.</p><div class="fig" id="figC" role="img" aria-label="Runs upright under pushes, out of 12: my iLQR MPC 9, every other controller 4 or fewer"></div></article>
+  <article class="tile w3"><span class="k">Reward–behaviour gap</span><h3>More reward, less walking.</h3><p>Leave-one-out ablation on ANYmal-C: removing foot slip raised reward +29.5% while cutting walking distance 30%.</p><div class="fig" id="figA" role="img" aria-label="Mean reward over the last 50 iterations for each ablation"></div></article>
   <article class="tile w4"><span class="k">Robot world model</span><h3>What it sees, and what it imagines.</h3><p>Held-out episodes: the real camera beside the model's own predictions. Multi-step training keeps the imagined arm on track.</p><div class="dream" id="dream"></div></article>
   <article class="tile w2"><span class="k">GazeGait · in progress</span><h3>Learning where to look.</h3><p>A quadruped whose pan-tilt depth camera is policy-controlled: one recurrent policy outputs joint targets and gaze commands, rewarded by information gain on future foothold heights.</p></article>
  </div>
 </section>
 
 <section class="ch" id="systems">
- <h2>Deployed systems.</h2>
+ <h2>Projects.</h2>
  <p class="lede">All 25 projects, from humanoid MPC to an emoticon compiler. Select a card for the full write-up and links.</p>
  <div class="filters" id="filters" role="group" aria-label="Filter projects"></div>
  <div class="grid" id="index"></div>

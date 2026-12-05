@@ -2,7 +2,7 @@
 
 > **Site versions.** `master` serves the current site: a 3D robot tour (`index.html`, `stage.js`) with all content in `content.json`.
 > The previous site is kept whole on the **`legacy-site`** branch. To switch back, go to Settings → Pages and set the branch to `legacy-site` (folder `/`).
-> To edit content, change `content.json`; `tools/check-content.js` (paste into the browser console) checks every item renders, and `python3 tools/test_arm_mppi.py` tests the arm planner.
+> To edit content, change `content.json`; `tools/check-content.js` (paste into the browser console) checks every item renders and blocks claims the candidate profile rules out (old G1 numbers, the 19% lap time without "simulation", "GPT"), and `python3 tools/test_arm_mppi.py` tests the arm planner.
 
 <div align="center">
 

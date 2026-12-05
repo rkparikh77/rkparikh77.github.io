@@ -12,7 +12,7 @@ const TARGET = {'xLAB Quadrupeds':'e0','xLAB Path Following':'e0','Bridge12 Cont
  'LLM Quantization':'LLM QUANTIZATION','Two-Tower Recommender':'TWO-TOWER','VITA':'VITA'};
 const ABL = [['All terms',469.19],['No contact timing',510.85],['No terrain clearance',371.74],['No energy penalty',475.61],['No foot slip',607.45]];
 const LEVEL = {EXPERT:.95, ADVANCED:.8, INTERMEDIATE:.6};
-const NAMES = {clip2contact:'CLIP2CONTACT',gazegait:'GazeGait',kuairec:'KuaiRec',mpc:'MPC',rl:'RL',ai:'AI',llm:'LLM',lora:'LoRA',gpt:'GPT',vita:'VITA',huron:'HURON',motionmd:'MotionMD',cfr:'CFR',ml:'ML',pong:'Pong','6b':'6B',ros:'ROS',ros2:'ROS2',nasa:'NASA',uav:'UAV',slam:'SLAM',ekf:'EKF',vit:'ViT',cnn:'CNN',gpu:'GPU',cuda:'CUDA',api:'API',llms:'LLMs',ppo:'PPO',xlab:'xLAB',modlab:'ModLab',isaac:'Isaac',lab:'Lab',g1:'G1',anymal:'ANYmal'};
+const NAMES = {clip2contact:'CLIP2CONTACT',gazegait:'GazeGait',kuairec:'KuaiRec',mpc:'MPC',rl:'RL',ai:'AI',llm:'LLM',lora:'LoRA',vita:'VITA',huron:'HURON',motionmd:'MotionMD',cfr:'CFR',ml:'ML',pong:'Pong','6b':'6B',ros:'ROS',ros2:'ROS2',nasa:'NASA',uav:'UAV',slam:'SLAM',ekf:'EKF',vit:'ViT',cnn:'CNN',gpu:'GPU',cuda:'CUDA',api:'API',llms:'LLMs',ppo:'PPO',xlab:'xLAB',modlab:'ModLab',isaac:'Isaac',lab:'Lab',g1:'G1',anymal:'ANYmal'};
 const label = t => { const s = t.toLowerCase().replace(/[a-z0-9]+/g, w => NAMES[w] || w); return s.charAt(0).toUpperCase() + s.slice(1); };
 const bus = new EventTarget();
 window.SITE = {bus, CAT, catOf, TARGET, ready:null};
@@ -70,12 +70,11 @@ window.SITE.ready = fetch('content.json').then(r => r.json()).then(C => {
  const drawA = () => { const W = fa.clientWidth, H = fa.clientHeight, lw = W < 380 ? 124 : 150, max = 650, bh = (H - 8) / ABL.length;
   fa.innerHTML = `<svg viewBox="0 0 ${W} ${H}" font-family="-apple-system,Inter,sans-serif" font-size="13">` + ABL.map(([n,v],i) => { const y = 4 + i*bh, w = (W-lw-44)*v/max, hl = n==='No foot slip';
    return `<text x="0" y="${y+bh*.6}" fill="${hl?INK:MUTE}" font-weight="${hl?600:400}">${n}</text><rect x="${lw}" y="${y+bh*.2}" width="${w}" height="${bh*.56}" rx="4" fill="${hl?ACC:BAR}"/><text x="${lw+w+6}" y="${y+bh*.6}" fill="${MUTE}">${v.toFixed(0)}</text>`; }).join('') + `</svg>`; };
- // CLIP2CONTACT, tracking error normalised to the baselines (1.0) vs ours (1/8.8)
+ // CLIP2CONTACT final benchmark: runs upright under 40 N·s pushes, of 12 (4 clips × 3 seeds, simulation)
  const fc = $('figC');
- const drawC = () => { const W = fc.clientWidth, H = fc.clientHeight, x0 = 96, bw = W - x0 - 60;
-  const bar = (y,v,lab,hl,txt) => `<text x="0" y="${y+15}" fill="${hl?INK:MUTE}" font-weight="${hl?600:400}">${lab}</text><rect x="${x0}" y="${y+2}" width="${Math.max(3,bw*v)}" height="20" rx="4" fill="${hl?ACC:BAR}"/><text x="${x0+Math.max(3,bw*v)+6}" y="${y+16}" fill="${MUTE}">${txt}</text>`;
-  fc.innerHTML = `<svg viewBox="0 0 ${W} ${H}" font-family="-apple-system,Inter,sans-serif" font-size="13"><text x="0" y="12" fill="${MUTE}" font-size="12">Tracking error, relative to baselines</text>${bar(26,1,'Baselines',false,'1.0')}${bar(58,1/8.8,'Our MPC',true,'≈ 0.11')}
-   <text x="0" y="${H-24}" fill="${MUTE}" font-size="12">Success</text>${[...Array(9)].map((_,i)=>`<circle cx="${x0+9+i*22}" cy="${H-28}" r="7" fill="${ACC}"/>`).join('')}<text x="${x0+9+9*22}" y="${H-24}" fill="${MUTE}">9/9</text></svg>`; };
+ const drawC = () => { const W = fc.clientWidth, H = fc.clientHeight, x0 = 158, bw = W - x0 - 40;
+  const bar = (y,v,lab,hl,txt) => `<text x="0" y="${y+15}" fill="${hl?INK:MUTE}" font-weight="${hl?600:400}">${lab}</text><rect x="${x0}" y="${y+2}" width="${bw*v/12}" height="20" rx="4" fill="${hl?ACC:BAR}"/><text x="${x0+bw*v/12+6}" y="${y+16}" fill="${MUTE}">${txt}</text>`;
+  fc.innerHTML = `<svg viewBox="0 0 ${W} ${H}" font-family="-apple-system,Inter,sans-serif" font-size="13"><text x="0" y="12" fill="${MUTE}" font-size="12">Runs upright under 40 N·s pushes, of 12</text>${bar(30,9,'My iLQR MPC',true,'9')}${bar(64,4,'Best other of 5',false,'≤ 4')}${bar(98,2,'My fixed-schedule MPC',false,'2')}</svg>`; };
  const ro = new ResizeObserver(() => { drawA(); drawC(); }); ro.observe(fa); ro.observe(fc);
 
  // Real vs imagined frames (robot-world-model/results/raw.npz, held-out episodes)
