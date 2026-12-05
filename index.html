@@ -220,7 +220,7 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
 .share .pause,.share .skiptour,.share .hud,.share .read{display:none}
 .tour.flat{height:auto!important}.tour.flat .stage{position:relative;height:auto;padding:90px 0 40px}
 .tour.flat .cap{position:relative;opacity:1;visibility:visible;transform:none;top:auto;bottom:auto;margin:0 0 70px}
-.tour.flat .scrim,.tour.flat .hud,.tour.flat .read,.tour.flat .skiptour,.tour.flat canvas.gait{display:none}
+.tour.flat .scrim,.tour.flat .pause,.tour.flat .hud,.tour.flat .read,.tour.flat .skiptour,.tour.flat canvas.gait{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -259,7 +259,7 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
    <p class="eyebrow">Whole-body control</p>
    <h2>Contact, planned not avoided.</h2>
    <p>CLIP2CONTACT, co-developed with a team of 3: whole-body MPC for a simulated 29-DoF Unitree G1 tracking motion capture. My contact-implicit iLQR MPC was the best of six controllers.</p>
-   <div class="stats"><div><b>12/12</b><span>runs upright</span></div><div><b>9/12</b><span>upright under pushes; others ≤ 4/12</span></div></div>
+   <div class="stats"><div><b>12/12</b><span>runs upright in MuJoCo; 10/12 in Drake</span></div><div><b>9/12</b><span>upright under pushes; others ≤ 4/12</span></div></div>
    <div class="note">Simulation only: 302 ms per plan, not real time. The humanoid's walk here is a schematic gait, not CLIP2CONTACT output.</div>
   </article>
   <article class="cap" data-stop="3">

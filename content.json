@@ -558,7 +558,7 @@
  "featured": {
   "01": {
    "part": "Co-developed in a team of 3. Mine: the contact-implicit iLQR MPC, the fixed-schedule MPC, the evaluation pipeline and the baseline integration.",
-   "result": "12/12 runs upright; 9/12 upright under 40 N·s pushes vs 4/12 or fewer for every other controller; 33 mm MPJPE, best of 6.",
+   "result": "12/12 upright in MuJoCo (10/12 in Drake); 9/12 upright under 40 N·s pushes vs 4/12 or fewer for every other controller; 33 mm MPJPE, best of 6.",
    "limits": "Simulation only (MuJoCo, Drake); 302 ms per plan, not real time; the RL baseline was integrated, not trained."
   },
   "02": {
@@ -584,7 +584,7 @@
   "19": {
    "part": "Lead software developer: 2D SLAM, AMCL localization, A* planning and Kalman-filtered LiDAR–odometry fusion.",
    "result": "Collision-free navigation of a multi-room environment on hardware.",
-   "limits": "Team course project, 2021."
+   "limits": "Team project, 2021."
   }
  }
 }

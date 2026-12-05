@@ -299,7 +299,9 @@ const placeGoal = e => {
   if (!ray.ray.intersectPlane(plane, hit)) return false;
   ARM.worldToLocal(hit);
   const d = Math.hypot(hit.x, hit.z), c = Math.min(.95 * REACH, Math.max(.25 * REACH, d)) / (d || 1);
-  G = [hit.x * c, hit.z * c]; goal.position.set(G[0], TOP + .1, G[1]); goalT = -6; return true;
+  G = [hit.x * c, hit.z * c]; goal.position.set(G[0], TOP + .1, G[1]); goalT = -6;
+  if (reduce) for (let i = 0; i < 150; i++) mppi(); // reduced motion: jump to the settled pose, no animation
+  return true;
 };
 let dragging = false;
 canvas.addEventListener('pointerdown', e => { dragging = placeGoal(e) && e.pointerType === 'mouse'; });
@@ -384,11 +386,12 @@ const STOP = [
   [ST.H, [-.7, 1.75, 6.2], [-.7, .66, 0]],
   [ST.A, [.35, 3.1, 2.5], [.35, .55, -.05]],
   [ST.D, [1.9, 1.75, 3.3], [0, 1.1, 0]],
-  [ST.M, [.45, 4.6, 5.6], [.45, 0, -.1]],
+  [ST.M, [.15, 5.4, 6.5], [.15, 0, -.1], true], // true: wide scene, back off on narrow desktop frames
 ];
 let W = 0, Hh = 0, phone = false;
 const camP = new THREE.Vector3(), camT = new THREE.Vector3(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), focus = new THREE.Vector3();
-const at = (i, w) => w === 'p' ? vA.copy(STOP[i][0]).add(new THREE.Vector3(...STOP[i][1]).multiplyScalar(phone ? 1.5 : 1)) : vB.copy(STOP[i][0]).add(new THREE.Vector3(...STOP[i][2]));
+const back = i => phone ? 1.5 : STOP[i][3] ? Math.max(1, (1.6 / cam.aspect) ** 2) : 1;
+const at = (i, w) => w === 'p' ? vA.copy(STOP[i][0]).add(new THREE.Vector3(...STOP[i][1]).multiplyScalar(back(i))) : vB.copy(STOP[i][0]).add(new THREE.Vector3(...STOP[i][2]));
 const pose0 = () => { const x = reduce ? Math.round(s) : hold(s), k = Math.min(STOPS - 2, Math.floor(x)), f = x - k;
   const p = at(k, 'p').clone().lerp(at(k + 1, 'p'), f), t = at(k, 't').clone().lerp(at(k + 1, 't'), f); return [p, t]; };
 
@@ -424,6 +427,7 @@ function tick(now) {
   pmx += (mx - pmx) * .05; pmy += (my - pmy) * .05;
   cam.position.copy(camP).add(vA.set(pmx * .35, -pmy * .2, 0)); cam.lookAt(camT);
   focus.copy(camT); floorMat.uniforms.uFocus.value.copy(focus);
+  scene.fog.near = Math.max(7, camP.distanceTo(camT) - .5); scene.fog.far = scene.fog.near + 9; // a far-backed camera keeps its subject out of the fog
   key.position.copy(focus).add(vB.set(2.5, 5.5, 3)); key.target.position.copy(focus);
   rim.position.copy(focus).add(vB.set(-3, 2.5, -4)); rim.target.position.copy(focus);
   const near = st => st.distanceTo(focus) < 6, live = !reduce && !paused;
