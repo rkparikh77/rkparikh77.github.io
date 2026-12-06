@@ -211,6 +211,20 @@
    "demo": "https://rkparikh77.github.io/vit-from-scratch/"
   },
   {
+   "id": "26",
+   "title": "BRAIN TUMOR SEGMENTATION THAT KNOWS WHEN TO ASK",
+   "date": "DEC 2026",
+   "desc": "A U-Net that outlines and classifies brain tumors on MRI, scored only on patients it never saw: 81.2% Dice and 92.5% tumor-type accuracy with an ImageNet ResNet-34 encoder. A deliberately leaky slice-level split inflates type accuracy from 89.1% to 97.0%, showing why patient-wise evaluation matters. Monte Carlo dropout uncertainty tracks error (Spearman -0.78): referring the least certain 10% of scans to a radiologist lifts Dice on the rest from 76.4% to 81.4%.",
+   "tech": [
+    "MEDICAL IMAGING",
+    "SEMANTIC SEGMENTATION",
+    "U-NET",
+    "UNCERTAINTY (MC DROPOUT)",
+    "PYTORCH"
+   ],
+   "repo": "https://github.com/rkparikh77/brain-tumor-unet"
+  },
+  {
    "id": "09",
    "title": "TRANSFORMER PRETRAINING FROM SCRATCH",
    "date": "SEP 2026 - NOV 2026",
