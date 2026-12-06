@@ -184,7 +184,7 @@
    "id": "07",
    "title": "TEXT-TO-IMAGE DIFFUSION FROM SCRATCH",
    "date": "DEC 2026",
-   "desc": "A 6M-parameter text-conditioned diffusion model (U-Net, DDIM sampling, classifier-free guidance) built from scratch in PyTorch and run entirely in the browser. 99.2% of generations match the typed prompt, graded by an independent classifier. Found and fixed a sampler bug that made quality fall as sampling steps rose.",
+   "desc": "A 6M-parameter text-conditioned diffusion model (U-Net, DDIM sampling, classifier-free guidance) built from scratch in PyTorch and run entirely in the browser. 99.7% of generations match the typed prompt, graded by an independent classifier. Found and fixed a sampler bug that made quality fall as sampling steps rose.",
    "tech": [
     "DIFFUSION MODELS",
     "GENERATIVE AI",
