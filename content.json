@@ -152,15 +152,15 @@
   },
   {
    "id": "05",
-   "title": "MINI AUTOPILOT: ONE CAMERA TO A 3D ROAD",
+   "title": "MINI AUTOPILOT: END-TO-END PLANNER + WORLD MODEL",
    "date": "DEC 2026",
-   "desc": "A perception pipeline that turns a single dashcam frame into a labelled 3D point cloud, a bird's-eye map and a steering command: a U-Net road segmenter (88.2% mIoU on comma10k) plus Depth Anything V2 metric depth, with the depth model's 2.8x scale error caught and corrected by RANSAC ground-plane fitting. Runs at 278 FPS via Core ML; checked against real CAN-bus steering on highway video. Explore the 3D scenes in the browser.",
+   "desc": "A camera-only driving stack trained on 3.3 hours of real highway driving (comma2k19). An end-to-end planner (ResNet-18, two frames + speed in) predicts five candidate 10-second paths with winner-takes-all training: 0.38 m sideways error 2 s ahead vs 1.62 m for driving straight, and 0.84 median correlation with the real steering wheel on 15 unseen drives. An action-conditioned world model (TAESD latents, 15M-parameter U-Net, flow matching) dreams the road ahead under any steering command, and the planner drives inside it closed-loop. Plus the original segmentation-to-3D pipeline (88.2% mIoU, 278 FPS on Core ML) as the baseline.",
    "tech": [
     "AUTONOMOUS DRIVING",
-    "SEMANTIC SEGMENTATION",
-    "MONOCULAR DEPTH",
-    "3D PERCEPTION",
-    "CORE ML / ONNX"
+    "END-TO-END PLANNING",
+    "WORLD MODELS",
+    "FLOW MATCHING",
+    "3D PERCEPTION"
    ],
    "repo": "https://github.com/rkparikh77/mini-autopilot",
    "demo": "https://rkparikh77.github.io/mini-autopilot/"
