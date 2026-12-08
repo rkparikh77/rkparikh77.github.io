@@ -441,7 +441,7 @@
    "id": "27",
    "title": "FOUR HUMANOID POLICIES, ONE ROBUSTNESS SCORECARD (HUMANOID-ZOO)",
    "date": "DEC 2026",
-   "desc": "One interface and one seeded scorecard for four humanoid walking policies released by the MuJoCo Playground authors (Unitree G1, Booster T1, Apptronik Apollo, Berkeley Humanoid), run unmodified in CPU MuJoCo. All four walk for 30 s in 10 of 10 runs, yet the largest torso shove each survives in at least half of trials is 0.4 to 0.8 m/s: it lands 0.19 to 0.36 m above the centre of mass and tips the robot, which training kicks do not. Simulation only; the policies are Playground's, not mine.",
+   "desc": "One interface and one seeded scorecard for four humanoid walking policies released by the MuJoCo Playground authors (Unitree G1, Booster T1, Apptronik Apollo, Berkeley Humanoid), run unmodified in CPU MuJoCo. All four walk for 30 s in 10 of 10 runs, yet the largest torso shove each survives in at least half of trials is 0.4 to 0.8 m/s: it lands 0.19 to 0.36 m above the centre of mass and tips the robot, which training kicks do not. Version 0.2 adds a reality-gap atlas over 19 perturbation axes: nothing inside the policies' trained ranges caused a fall in 10 s walks, and all four stop walking at about 43 to 63 ms of action or observation delay, which training did not include. Simulation only; the policies are Playground's, not mine.",
    "tech": [
     "HUMANOID LOCOMOTION",
     "MUJOCO",
@@ -591,6 +591,90 @@
      "https://pypi.org/project/selective-predict/"
     ]
    ]
+  },
+  {
+   "id": "34",
+   "title": "WHERE A PHYSICS SIMULATOR MATCHES TEXTBOOK MECHANICS, SETTING BY SETTING (SIMBREAK)",
+   "date": "DEC 2026",
+   "desc": "A test suite that compares the MuJoCo physics simulator with closed-form mechanics on 29 small cases, across integrators, timesteps and contact settings, so a user can choose settings for the quantity they care about. 25 of 26 scored cases meet tolerances set in advance, and momentum through a collision is conserved to round-off (1.2e-15). Settings matter most at contacts: the pyramidal friction cone is 29% low at 45 degrees. A characterisation, not a defect list: every departure follows from a documented design choice, and no contradiction of MuJoCo's documentation was found. Simulation only, one engine (version 4.1.0).",
+   "tech": [
+    "PHYSICS SIMULATION",
+    "MUJOCO",
+    "NUMERICAL INTEGRATION",
+    "CONTACT MODELS",
+    "VERIFICATION"
+   ],
+   "repo": "https://github.com/rkparikh77/simbreak"
+  },
+  {
+   "id": "35",
+   "title": "A PUBLISHED CLAIM ABOUT GRADIENTS THROUGH CONTACT, TESTED ON TOYS (CONTACT-GRAD)",
+   "date": "DEC 2026",
+   "desc": "A small 2-D contact simulator written from scratch in numpy with hand-derived gradients, used to test claims of Suh, Simchowitz, Zhang and Tedrake (ICML 2022) about optimising through contact. It agrees with them: across a jump in the cost, the exact (first-order) gradient is biased by the jump times the noise density (12.525 measured, 12.531 derived), and its variance grows with contact stiffness while a sampled (zeroth-order) estimate barely moves. 2-D toy systems with one or two parameters; this checks known results and says nothing about any production simulator. Simulation only.",
+   "tech": [
+    "DIFFERENTIABLE SIMULATION",
+    "CONTACT DYNAMICS",
+    "GRADIENT ESTIMATORS",
+    "BIAS AND VARIANCE",
+    "NUMPY"
+   ],
+   "repo": "https://github.com/rkparikh77/contact-grad"
+  },
+  {
+   "id": "36",
+   "title": "WHAT A SLOW CONTROL LOOP COSTS A LEARNED POLICY (RWRL-GYM)",
+   "date": "DEC 2026",
+   "desc": "Gymnasium wrappers that add the \"real-world RL\" challenges of Dulac-Arnold et al. to simulated tasks (delay, sensor noise, dropped readings, actuator limits, shifted dynamics, safety costs), with 88 registered MuJoCo task variants and a protocol for plotting return against shift. With untuned PPO on Hopper (8 seeds, not converged at 300k steps), a 16 ms control-loop delay loses 1744 of 2315 return (95% interval 1414 to 2098), while sensor noise of std 0.01 on positions and 0.1 on velocities loses nothing detectable. Independent and unaffiliated with the original Real-World RL suite, Google or the Farama Foundation. Simulation only.",
+   "tech": [
+    "REINFORCEMENT LEARNING",
+    "GYMNASIUM",
+    "ROBUSTNESS CURVES",
+    "CONTROL-LOOP DELAY",
+    "PPO"
+   ],
+   "repo": "https://github.com/rkparikh77/rwrl-gym"
+  },
+  {
+   "id": "37",
+   "title": "FIRST REAL LLM AGENTS ON MY OWN BENCHMARKS (AGENT-RUNS)",
+   "date": "DEC 2026",
+   "desc": "A record of one day of running real LLM agents (the headless Claude Code CLI over MCP tools) through two of my tools, mujoco-agent-bench and sealed-eval. On 7 simulated control tasks with 3 seeds each, random actions solved 0 of 21 episodes, two Claude models 16 and 20 of 21, and the scripted reference 21 of 21. The models differ on two tasks only and the difference is not resolved, so this is not a ranking. I committed predictions first and 8 of 15 were refuted. The run also exposed a gap in sealed-eval, fixed in 0.1.1. Provisional: 3 seeds, one prompt, toy scenes; not affiliated with Anthropic.",
+   "tech": [
+    "LLM AGENTS",
+    "MODEL CONTEXT PROTOCOL",
+    "AGENT EVALUATION",
+    "PRE-REGISTRATION",
+    "MUJOCO"
+   ],
+   "repo": "https://github.com/rkparikh77/agent-runs"
+  },
+  {
+   "id": "38",
+   "title": "DOES BALANCE THEORY PREDICT HOW HARD A HUMANOID CAN BE PUSHED? (PUSH-RECOVERY-THEORY)",
+   "date": "DEC 2026",
+   "desc": "I derived the largest push a legged robot can recover from using standard reduced-order balance models (inverted pendulum, capture point, hip strategy), then tested the predictions on four MuJoCo Playground humanoid policies in 121,240 simulated push trials. A mixed, partly negative result: the theory gets the direction right (the highest push is the hardest in 24 of 24 cases) but not the size (raising the push to the torso costs 28 to 67% of the limit where the model allows at most 24 to 32%), and a capture-point fall rule has no skill beyond push size (accuracy 0.632 against 0.616 for a constant guess). Simulation only; the policies are Playground's, not mine.",
+   "tech": [
+    "HUMANOID LOCOMOTION",
+    "CAPTURE POINT",
+    "REDUCED-ORDER MODELS",
+    "PUSH RECOVERY",
+    "MUJOCO"
+   ],
+   "repo": "https://github.com/rkparikh77/push-recovery-theory"
+  },
+  {
+   "id": "39",
+   "title": "AN INCONCLUSIVE SMALL-SCALE REPRODUCTION OF A TRAINING-DYNAMICS PAPER (REPRO-TRAINING-MANIFOLD)",
+   "date": "DEC 2026",
+   "desc": "An independent, laptop-scale reproduction of Mao, Griniasty, Teoh, Ramesh, Yang, Transtrum, Sethna and Chaudhari, \"The Training Process of Many Deep Networks Explores the Same Low-Dimensional Manifold\" (PNAS 2024): 96 small CIFAR-10 networks against the paper's 151,407 models. Verdict: inconclusive at this scale. My pre-registered explained stress in three dimensions was 0.574 against the paper's 0.76, a shortfall I traced to 88 very early checkpoints in my own schedule; neither number is like for like. One finding did reproduce: a new architecture moves a training trajectory more than a new seed (ratio 1.69). Not done with, reviewed by or endorsed by the paper's authors.",
+   "tech": [
+    "REPRODUCIBILITY",
+    "TRAINING DYNAMICS",
+    "INPCA",
+    "PRE-REGISTRATION",
+    "PYTORCH"
+   ],
+   "repo": "https://github.com/rkparikh77/repro-training-manifold"
   }
  ],
  "experience": [

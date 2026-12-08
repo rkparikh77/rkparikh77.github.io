@@ -3,8 +3,8 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Project groups: featured robotics first (with my part, the result and its limits), then the rest.
-const CAT = {featured:['01','02','03','04','16','19'], oss:['27','28','29','30','31','32','33'], learning:['05','06','07','08','26','09','10','11','12','13','14','15'], earlier:['17','18','20','21','22','23','24','25']};
-const GROUP = {featured:'Featured robotics', oss:'Open-source research tools', learning:'Machine learning', earlier:'Earlier work'};
+const CAT = {featured:['01','02','03','04','16','19'], oss:['27','28','29','30','31','32','33'], studies:['34','35','36','37','38','39'], learning:['05','06','07','08','26','09','10','11','12','13','14','15'], earlier:['17','18','20','21','22','23','24','25']};
+const GROUP = {featured:'Featured robotics', oss:'Open-source research tools', studies:'Research studies', learning:'Machine learning', earlier:'Earlier work'};
 const catOf = id => Object.keys(CAT).find(k => CAT[k].includes(id));
 const count = (path, title) => window.goatcounter && window.goatcounter.count && window.goatcounter.count({path, title, event: true});
 // Skill names on the old site point at projects and at timeline entries; resolve both explicitly.
