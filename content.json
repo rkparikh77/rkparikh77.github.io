@@ -481,7 +481,7 @@
    "id": "29",
    "title": "A REFEREE FOR AI RESEARCH AGENTS (SEALED-EVAL)",
    "date": "DEC 2026",
-   "desc": "A harness that referees an AI coding agent's experiments: the scoring code is hash-locked, scoring runs on held-out seeds the agent never sees, and a change is kept only if a sequential statistical test supports it. In a MuJoCo cart-pole demo it rejects a scripted candidate that overfits the visible seeds (+0.323 visible, +0.000 held-out). Simulation only, no LLM agent run yet; tamper evidence, not a sandbox.",
+   "desc": "A harness that referees an AI coding agent's experiments: the scoring code is hash-locked, scoring runs on held-out seeds the agent never sees, and a change is kept only if a sequential statistical test supports it. In a MuJoCo cart-pole demo it rejects a scripted candidate that overfits the visible seeds (+0.323 visible, +0.000 held-out). In a first loop with a real LLM agent (10 candidates, provisional) it accepted 2, and both held up on 200 fresh seeds; that run also exposed a gap, fixed in 0.1.1. Simulation only; tamper evidence, not a sandbox.",
    "tech": [
     "AGENT EVALUATION",
     "SEQUENTIAL TESTING",
@@ -521,7 +521,7 @@
    "id": "31",
    "title": "SCORING AI AGENTS THAT CONTROL A SIMULATOR (MUJOCO-AGENT-BENCH)",
    "date": "DEC 2026",
-   "desc": "A task suite that measures how well an AI agent can control a MuJoCo physics simulation through Model Context Protocol tools, with permission tiers and a logged safety layer: 7 tasks, 30 seeds each, scored programmatically. Baselines only so far: hand-written reference controllers solve every task 30/30, and random and no-op agents score at most 2/30. No LLM has been run on it yet. Simulation only, three toy planar scenes.",
+   "desc": "A task suite that measures how well an AI agent can control a MuJoCo physics simulation through Model Context Protocol tools, with permission tiers and a logged safety layer: 7 tasks, 30 seeds each, scored programmatically. Hand-written reference controllers solve every task 30/30, and random and no-op agents score at most 2/30. In a first run with real LLM agents on 3 seeds per task (provisional, not a ranking), two Claude models solved 16 and 20 of 21 episodes. Simulation only, three toy planar scenes.",
    "tech": [
     "MODEL CONTEXT PROTOCOL",
     "AGENT EVALUATION",
@@ -604,7 +604,13 @@
     "CONTACT MODELS",
     "VERIFICATION"
    ],
-   "repo": "https://github.com/rkparikh77/simbreak"
+   "repo": "https://github.com/rkparikh77/simbreak",
+   "links": [
+    [
+     "PyPI package",
+     "https://pypi.org/project/simbreak/"
+    ]
+   ]
   },
   {
    "id": "35",
@@ -618,7 +624,13 @@
     "BIAS AND VARIANCE",
     "NUMPY"
    ],
-   "repo": "https://github.com/rkparikh77/contact-grad"
+   "repo": "https://github.com/rkparikh77/contact-grad",
+   "links": [
+    [
+     "PyPI package",
+     "https://pypi.org/project/contact-grad/"
+    ]
+   ]
   },
   {
    "id": "36",
@@ -632,7 +644,13 @@
     "CONTROL-LOOP DELAY",
     "PPO"
    ],
-   "repo": "https://github.com/rkparikh77/rwrl-gym"
+   "repo": "https://github.com/rkparikh77/rwrl-gym",
+   "links": [
+    [
+     "PyPI package",
+     "https://pypi.org/project/rwrl-gym/"
+    ]
+   ]
   },
   {
    "id": "37",
