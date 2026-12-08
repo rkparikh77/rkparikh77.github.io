@@ -666,7 +666,7 @@
    "id": "39",
    "title": "AN INCONCLUSIVE SMALL-SCALE REPRODUCTION OF A TRAINING-DYNAMICS PAPER (REPRO-TRAINING-MANIFOLD)",
    "date": "DEC 2026",
-   "desc": "An independent, laptop-scale reproduction of Mao, Griniasty, Teoh, Ramesh, Yang, Transtrum, Sethna and Chaudhari, \"The Training Process of Many Deep Networks Explores the Same Low-Dimensional Manifold\" (PNAS 2024): 96 small CIFAR-10 networks against the paper's 151,407 models. Verdict: inconclusive at this scale. My pre-registered explained stress in three dimensions was 0.574 against the paper's 0.76, a shortfall I traced to 88 very early checkpoints in my own schedule; neither number is like for like. One finding did reproduce: a new architecture moves a training trajectory more than a new seed (ratio 1.69). Not done with, reviewed by or endorsed by the paper's authors.",
+   "desc": "An independent, laptop-scale reproduction of Mao, Griniasty, Teoh, Ramesh, Yang, Transtrum, Sethna and Chaudhari, \"The Training Process of Many Deep Networks Explores the Same Low-Dimensional Manifold\" (PNAS 2024): 96 small CIFAR-10 networks and 2,880 checkpoints against the paper's 151,407. Verdict: inconclusive at this scale. My pre-registered explained stress in three dimensions was 0.574 against the paper's 0.76, a shortfall I traced to 88 very early checkpoints in my own schedule; neither number is like for like. One finding did reproduce: a new architecture moves a training trajectory more than a new seed (ratio 1.69). Not done with, reviewed by or endorsed by the paper's authors.",
    "tech": [
     "REPRODUCIBILITY",
     "TRAINING DYNAMICS",
