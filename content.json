@@ -436,6 +436,161 @@
     "KOTLIN",
     "NLP"
    ]
+  },
+  {
+   "id": "27",
+   "title": "FOUR HUMANOID POLICIES, ONE ROBUSTNESS SCORECARD (HUMANOID-ZOO)",
+   "date": "DEC 2026",
+   "desc": "One interface and one seeded scorecard for four humanoid walking policies released by the MuJoCo Playground authors (Unitree G1, Booster T1, Apptronik Apollo, Berkeley Humanoid), run unmodified in CPU MuJoCo. All four walk for 30 s in 10 of 10 runs, yet the largest torso shove each survives in at least half of trials is 0.4 to 0.8 m/s: it lands 0.19 to 0.36 m above the centre of mass and tips the robot, which training kicks do not. Simulation only; the policies are Playground's, not mine.",
+   "tech": [
+    "HUMANOID LOCOMOTION",
+    "MUJOCO",
+    "PUSH RECOVERY",
+    "ONNX RUNTIME",
+    "BENCHMARKING"
+   ],
+   "repo": "https://github.com/rkparikh77/humanoid-zoo",
+   "links": [
+    [
+     "PyPI package",
+     "https://pypi.org/project/humanoid-zoo/"
+    ]
+   ]
+  },
+  {
+   "id": "28",
+   "title": "A BENCHMARK THAT CORRECTED MY OWN WORLD-MODEL CLAIM (WM-BENCH)",
+   "date": "DEC 2026",
+   "desc": "A numpy-only benchmark that scores any video world model on real driving logs (comma2k19) against trivial baselines such as repeating the last frame. It corrected my own claim: my model's one-step win over copy-last holds only in TAESD-decoded space and is a tie against real pixels; at 1 s it leads by 1.66 dB (95% interval 0.80 to 2.41, 15 held-out drives). Offline, open-loop evaluation only.",
+   "tech": [
+    "WORLD MODELS",
+    "BENCHMARK DESIGN",
+    "CLUSTER BOOTSTRAP",
+    "AUTONOMOUS DRIVING",
+    "NUMPY"
+   ],
+   "repo": "https://github.com/rkparikh77/wm-bench",
+   "links": [
+    [
+     "PyPI package",
+     "https://pypi.org/project/wm-bench/"
+    ]
+   ]
+  },
+  {
+   "id": "29",
+   "title": "A REFEREE FOR AI RESEARCH AGENTS (SEALED-EVAL)",
+   "date": "DEC 2026",
+   "desc": "A harness that referees an AI coding agent's experiments: the scoring code is hash-locked, scoring runs on held-out seeds the agent never sees, and a change is kept only if a sequential statistical test supports it. In a MuJoCo cart-pole demo it rejects a scripted candidate that overfits the visible seeds (+0.323 visible, +0.000 held-out). Simulation only, no LLM agent run yet; tamper evidence, not a sandbox.",
+   "tech": [
+    "AGENT EVALUATION",
+    "SEQUENTIAL TESTING",
+    "REWARD HACKING",
+    "MUJOCO",
+    "PYTHON"
+   ],
+   "repo": "https://github.com/rkparikh77/sealed-eval",
+   "links": [
+    [
+     "PyPI package",
+     "https://pypi.org/project/sealed-eval/"
+    ]
+   ]
+  },
+  {
+   "id": "30",
+   "title": "A LINTER FOR ML EXPERIMENT RESULTS (RIGORLINT)",
+   "date": "DEC 2026",
+   "desc": "A linter that reads your ML results file, not your code, and flags claims the data cannot support, such as single-seed results and comparisons whose confidence interval includes zero. On the digits dataset, \"MLP beats logistic regression\" is rejected at 1 seed and passes cleanly at 10 (+1.2 points, 95% interval 0.8 to 1.6). Deterministic, numpy only, and it can gate CI.",
+   "tech": [
+    "EVALUATION METHODOLOGY",
+    "STATISTICS",
+    "CI GATE",
+    "REPRODUCIBILITY",
+    "NUMPY"
+   ],
+   "repo": "https://github.com/rkparikh77/rigorlint",
+   "links": [
+    [
+     "PyPI package",
+     "https://pypi.org/project/rigorlint/"
+    ]
+   ]
+  },
+  {
+   "id": "31",
+   "title": "SCORING AI AGENTS THAT CONTROL A SIMULATOR (MUJOCO-AGENT-BENCH)",
+   "date": "DEC 2026",
+   "desc": "A task suite that measures how well an AI agent can control a MuJoCo physics simulation through Model Context Protocol tools, with permission tiers and a logged safety layer: 7 tasks, 30 seeds each, scored programmatically. Baselines only so far: hand-written reference controllers solve every task 30/30, and random and no-op agents score at most 2/30. No LLM has been run on it yet. Simulation only, three toy planar scenes.",
+   "tech": [
+    "MODEL CONTEXT PROTOCOL",
+    "AGENT EVALUATION",
+    "MUJOCO",
+    "SAFETY LAYER",
+    "PYTHON"
+   ],
+   "repo": "https://github.com/rkparikh77/mujoco-agent-bench",
+   "links": [
+    [
+     "PyPI package",
+     "https://pypi.org/project/mujoco-agent-bench/"
+    ]
+   ]
+  },
+  {
+   "id": "32",
+   "title": "REAL DRIVING DATA, PACKAGED FOR ROBOT LEARNING (COMMA2K19-LEROBOT)",
+   "date": "DEC 2026",
+   "desc": "A converter that turns comma.ai's comma2k19 highway driving logs into the LeRobot dataset format, and the resulting dataset on the Hugging Face Hub: 200 episodes, 119,483 frames (3.3 hours), split by drive with zero overlap. The ego-motion actions match the car's CAN speed to a median ratio of 0.991. An unofficial conversion, not made or endorsed by comma.ai or Hugging Face.",
+   "tech": [
+    "LEROBOT",
+    "HUGGING FACE DATASETS",
+    "AUTONOMOUS DRIVING",
+    "DATA ENGINEERING",
+    "PYTHON"
+   ],
+   "repo": "https://github.com/rkparikh77/comma2k19-lerobot",
+   "links": [
+    [
+     "PyPI package",
+     "https://pypi.org/project/comma2k19-lerobot/"
+    ],
+    [
+     "Hugging Face dataset",
+     "https://huggingface.co/datasets/parikhrahil7/comma2k19-lerobot"
+    ]
+   ]
+  },
+  {
+   "id": "33",
+   "title": "CATCHING DATA LEAKAGE AND MEASURING UNCERTAINTY (LEAKAGE-CHECK, SELECTIVE-PREDICT)",
+   "date": "DEC 2026",
+   "desc": "Two small numpy libraries for honest evaluation. leakage-check measures how much a leaky train/test split flatters a score: on brain MRI, a random split reports 94.6% accuracy where a patient-wise split gives 71.8%. selective-predict measures whether a model's uncertainty tracks its mistakes: on my brain-tumor U-Net, referring the least certain 10% of scans lifts Dice on the rest from 76.4% to 81.3%.",
+   "tech": [
+    "DATA LEAKAGE",
+    "UNCERTAINTY QUANTIFICATION",
+    "CALIBRATION",
+    "PYPI",
+    "NUMPY"
+   ],
+   "links": [
+    [
+     "leakage-check on GitHub",
+     "https://github.com/rkparikh77/leakage-check"
+    ],
+    [
+     "leakage-check on PyPI",
+     "https://pypi.org/project/leakage-check/"
+    ],
+    [
+     "selective-predict on GitHub",
+     "https://github.com/rkparikh77/selective-predict"
+    ],
+    [
+     "selective-predict on PyPI",
+     "https://pypi.org/project/selective-predict/"
+    ]
+   ]
   }
  ],
  "experience": [

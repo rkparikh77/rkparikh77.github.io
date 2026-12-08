@@ -3,8 +3,8 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Project groups: featured robotics first (with my part, the result and its limits), then the rest.
-const CAT = {featured:['01','02','03','04','16','19'], learning:['05','06','07','08','26','09','10','11','12','13','14','15'], earlier:['17','18','20','21','22','23','24','25']};
-const GROUP = {featured:'Featured robotics', learning:'Machine learning', earlier:'Earlier work'};
+const CAT = {featured:['01','02','03','04','16','19'], oss:['27','28','29','30','31','32','33'], learning:['05','06','07','08','26','09','10','11','12','13','14','15'], earlier:['17','18','20','21','22','23','24','25']};
+const GROUP = {featured:'Featured robotics', oss:'Open-source research tools', learning:'Machine learning', earlier:'Earlier work'};
 const catOf = id => Object.keys(CAT).find(k => CAT[k].includes(id));
 const count = (path, title) => window.goatcounter && window.goatcounter.count && window.goatcounter.count({path, title, event: true});
 // Skill names on the old site point at projects and at timeline entries; resolve both explicitly.
@@ -35,7 +35,7 @@ window.SITE.ready = fetch('content.json').then(r => r.json()).then(C => {
   <button aria-expanded="false"><div class="top mono"><span>${esc(p.id)}</span><span>${esc(p.date)}</span></div>
   <h3>${esc(label(p.title))}</h3><p class="sum">${esc(p.desc)}</p><span class="chev">Read more</span></button>
   ${facts(C.featured[p.id])}<div class="ext"><div class="chips">${p.tech.map(t=>`<span class="mono">${esc(t)}</span>`).join('')}</div>
-  <div class="links">${p.demo?`<a class="more" href="${esc(p.demo)}" target="_blank" rel="noopener">Play live demo</a>`:''}${p.repo?`<a class="more" href="${esc(p.repo)}" target="_blank" rel="noopener">View repository</a>`:''}</div></div></article>`;
+  <div class="links">${p.demo?`<a class="more" href="${esc(p.demo)}" target="_blank" rel="noopener">Play live demo</a>`:''}${p.repo?`<a class="more" href="${esc(p.repo)}" target="_blank" rel="noopener">View repository</a>`:''}${(p.links||[]).map(([l,h])=>`<a class="more" href="${esc(h)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('')}</div></div></article>`;
  $('index').innerHTML = Object.keys(CAT).map(k => `<h3 class="group">${GROUP[k]}</h3><div class="grid">${C.projects.filter(p => catOf(p.id) === k).map(card).join('')}</div>`).join('');
  const cards = [...document.querySelectorAll('.card')];
  const toggle = c => { const o = c.classList.toggle('open'), b = c.querySelector('button'); b.setAttribute('aria-expanded', o); b.querySelector('.chev').textContent = o ? 'Show less' : 'Read more';

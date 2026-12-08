@@ -5,7 +5,7 @@
   const T = document.body.textContent.toLowerCase().replace(/\s+/g, ' '), miss = [];
   const chk = (s, w) => { if (!T.includes(String(s).toLowerCase().replace(/\s+/g, ' '))) miss.push(w + ': ' + String(s).slice(0, 60)); };
   const link = h => { if (!document.querySelector(`a[href="${h}"]`)) miss.push('link ' + h); };
-  C.projects.forEach(p => { chk(p.title, 'title'); chk(p.desc, 'desc'); chk(p.date, 'date'); p.tech.forEach(t => chk(t, 'tech ' + p.id)); p.repo && link(p.repo); p.demo && link(p.demo); });
+  C.projects.forEach(p => { chk(p.title, 'title'); chk(p.desc, 'desc'); chk(p.date, 'date'); p.tech.forEach(t => chk(t, 'tech ' + p.id)); p.repo && link(p.repo); p.demo && link(p.demo); (p.links || []).forEach(([l, h]) => { chk(l, 'link label ' + p.id); link(h); }); });
   C.experience.forEach(e => { chk(e.title, 'exp'); chk(e.company, 'co'); chk(e.date, 'date'); e.points.forEach(x => chk(x, 'point')); });
   C.certs.forEach(c => { chk(c.title, 'cert'); chk(c.issuer, 'issuer'); chk(c.desc, 'desc'); });
   C.skills.forEach(s => { chk(s.name, 'skill'); chk(s.level, 'level'); });
@@ -26,7 +26,7 @@
     const box = n.parentElement.closest('article') || n.parentElement.closest('li,p'); if (!/simulation/i.test(box.textContent)) miss.push('M20 result without "simulation": ' + box.textContent.trim().slice(0, 60)); }
   const counts = {projects: document.querySelectorAll('.card').length, skills: document.querySelectorAll('#skillBtns button').length,
     timeline: document.querySelectorAll('.ti').length, certs: document.querySelectorAll('.cert').length, metrics: document.querySelectorAll('#metrics div').length};
-  const want = {projects: 26, skills: 8, timeline: 6, certs: 7, metrics: 3};
+  const want = {projects: 33, skills: 8, timeline: 6, certs: 7, metrics: 3};
   for (const k in want) console.assert(counts[k] === want[k], `${k}: ${counts[k]} != ${want[k]}`);
   console.assert(!miss.length, 'missing: ' + miss.join(' | '));
   return {counts, missing: miss};
