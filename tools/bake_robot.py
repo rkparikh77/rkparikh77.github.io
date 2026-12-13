@@ -1,7 +1,7 @@
 # Bakes a MuJoCo model's joint tree and visual meshes into models/<name>.json + .bin for the home page (robots.js).
 # Meshes are welded on a small grid (vertex clustering) so the files stay small; textures become per-vertex colours.
 # Usage: python3 tools/bake_robot.py <model.xml> <name> [grid_mm]      e.g. .../franka_emika_panda/panda.xml panda 2
-# Sources: MuJoCo Menagerie (franka_emika_panda, anybotics_anymal_c); their licences are copied to models/LICENSE-*.txt.
+# Sources: MuJoCo Menagerie (franka_emika_panda, booster_t1); their licences are copied to models/LICENSE-*.txt.
 import json, pathlib, sys
 import mujoco, numpy as np
 
