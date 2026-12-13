@@ -1,7 +1,7 @@
 // Home: the name, and where to go from here. Sweep the pointer fast across the name, or click a letter, and it
 // flies off, falls and comes to rest on the floor. Then the two Franka Pandas put the name back: each picks up the
-// letters lying on its half of the floor; one that belongs to the other half of the name is tossed across to its
-// partner. A small Booster T1 humanoid walks the floor after the pointer, steps out of the way of falling letters
+// letters lying on its half of the floor; one that belongs to the other half of the name is carried to the middle and handed
+// to its partner. A small Booster T1 humanoid walks the floor after the pointer, steps out of the way of falling letters
 // and watches the hands work.
 // It is one 3D room seen through one camera. The plane the arms work in (z = 0) maps exactly onto the page: there
 // one metre is K pixels, so a hand lines up with the page's own (DOM) letters, and the room recedes behind it.
@@ -32,42 +32,19 @@ const [mkPanda, mkT1, WALK] = await Promise.all([loadRobot('panda', paint), load
 // ---------- the room (drawn behind the text by its own renderer) ----------
 const back = new THREE.WebGLRenderer({canvas: document.getElementById('world'), antialias: true});
 back.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-const world = new THREE.Scene(), land = new THREE.Group(), FOG = 0x15121a; world.add(land); // land: origin on the floor under the middle of the page
-world.background = new THREE.Color(FOG); world.fog = new THREE.Fog(FOG, 6, 40);
+const world = new THREE.Scene(), land = new THREE.Group(), FOG = 0x24241f; world.add(land); // land: origin on the floor under the middle of the page
+world.background = new THREE.Color(FOG); world.fog = new THREE.Fog(FOG, 4, 22);
 world.add(new THREE.HemisphereLight(0xc4d2ff, 0x16161c, 2.6)); { const l = new THREE.DirectionalLight(0xffffff, 1.4); l.position.set(-3, 6, 4); world.add(l); }
-const blobs = [];
+const blobs = [], WZ = -14, PHOTO = 1.5; // the photograph's plane, and its width over its height
+const photo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: 0x7c7c7c, fog: false})); world.add(photo); // dimmed, so the page's text reads over it
+new THREE.TextureLoader().load('/penn.jpg', t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; photo.material.map = t; photo.material.needsUpdate = true; fitPhoto(); still = 0; });
+const fitPhoto = () => { const t = photo.material.map, r = photo.scale.x / (photo.scale.y * PHOTO); if (t) { t.repeat.set(r, 1); t.offset.set(.5 - r / 2, 0); } }; // whole in the middle, mirrored beyond its own width
 {
-  // A Penn robotics hall: red brick, tall arched windows at dusk, banners and floor lines in Penn blue and red.
-  // Everything is drawn here (canvas textures); no university marks are used.
-  const BLUE = 0x011f5b, RED = 0x990000, tex = (w, h, draw, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
-  const WZ = -14; // the back wall
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({color: 0x34343c, roughness: .45, metalness: .25}));
-  floor.position.z = -17; land.add(floor);
-  const grid = new THREE.GridHelper(60, 120, 0x6c6c80, 0x45454f); grid.position.set(0, .003, -17); land.add(grid); // half-metre squares
-  for (const sx of [-1, 1]) [[RED, 2.05], [BLUE, 2.2]].forEach(([c, x]) => { // lane lines running back to the wall
-    const l = new THREE.Mesh(new THREE.PlaneGeometry(.07, 15).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: c})); l.position.set(sx * x, .005, -7); land.add(l); });
-  const brick = tex(256, 256, (g, w, h) => { g.fillStyle = '#2a1512'; g.fillRect(0, 0, w, h);
-    for (let r = 0; r < 16; r++) for (let c = -1; c < 7; c++) { const v = 78 + Math.random() * 44; g.fillStyle = `rgb(${v + 30},${v * .42},${v * .34})`; g.fillRect(c * 40 + (r % 2) * 20 + 1.5, r * 16 + 1.5, 37, 13); } }, 30, 12);
-  const wallM = new THREE.MeshStandardMaterial({map: brick, roughness: .9});
-  const bw = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), wallM); bw.position.set(0, 7, WZ); land.add(bw);
-  for (const sx of [-1, 1]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), wallM); sw.position.set(sx * 9, 7, WZ + 10); sw.rotation.y = -sx * Math.PI / 2; land.add(sw); } // side walls
-  // arched windows: a unit-wide arch, 2.5 tall; stone surround behind the glass
-  const arch = new THREE.Shape(); arch.moveTo(0, 0); arch.lineTo(1, 0); arch.lineTo(1, 2); arch.absarc(.5, 2, .5, 0, Math.PI); arch.lineTo(0, 0);
-  const archG = new THREE.ShapeGeometry(arch, 24), stone = new THREE.MeshStandardMaterial({color: 0xa59a86, roughness: .85});
-  const glass = new THREE.MeshBasicMaterial({map: tex(128, 320, (g, w, h) => { const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#1d2c5e'); d.addColorStop(.55, '#55528a'); d.addColorStop(1, '#e3a071'); g.fillStyle = d; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#17120f'; g.lineWidth = 5; for (let x = 0; x <= w; x += w / 3) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += h / 6) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }, 1, 1 / 2.5)});
-  for (const x of [-6.2, -4.75, -2.3, 2.3, 4.75, 6.2]) { // none behind the name, so the text keeps a dark ground
-    const f = new THREE.Mesh(archG, stone); f.scale.setScalar(1.02); f.position.set(x - .51, .84, WZ + .02); land.add(f);
-    const w = new THREE.Mesh(archG, glass); w.scale.setScalar(.88); w.position.set(x - .44, .98, WZ + .04); land.add(w); }
-  const banner = (x, c, word) => { const b = new THREE.Mesh(new THREE.PlaneGeometry(.4, 1.35), new THREE.MeshBasicMaterial({map: tex(128, 432, (g, w, h) => { g.fillStyle = '#' + c.toString(16).padStart(6, '0'); g.fillRect(0, 0, w, h);
-    g.fillStyle = '#f4f1ea'; g.font = '700 58px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2); g.fillText(word, 0, 4); })})); b.position.set(x, 2.7, WZ + .06); land.add(b); };
-  banner(-1.25, BLUE, 'PENN'); banner(1.25, RED, 'GRASP'); // either side of the name, above it
-  const col = new THREE.MeshStandardMaterial({color: 0x39435c, roughness: .6, metalness: .3}), bar = new THREE.MeshBasicMaterial({color: 0xffe6c4});
-  for (const z of [-2.5, -6.5, -10.5]) { for (const sx of [-1, 1]) {
-    const c = new THREE.Mesh(new THREE.BoxGeometry(.3, 9, .3), col); c.position.set(sx * 4.7, 4.5, z); land.add(c);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(.1, .05, 2.2), bar); b.position.set(sx * 1.6, 5.2, z); land.add(b); } // ceiling lights
-    const t = new THREE.Mesh(new THREE.BoxGeometry(9.7, .3, .3), col); t.position.set(0, 6, z); land.add(t); } // roof beams
+  // Penn: a photograph of the Benjamin Franklin statue before College Hall stands at the back of the floor
+  // (penn.jpg: Abhiram Juvvadi, CC BY-SA 4.0, Wikimedia Commons; resized). It is sized by measure to show whole
+  // between the arms, and repeats mirrored to either side, behind them.
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({color: 0x4a4844, roughness: .7, metalness: .05}));
+  floor.position.z = -14; land.add(floor);
   // soft contact shadows under the arms' bases and the humanoid
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
@@ -131,41 +108,58 @@ const tcpPage = A => { A.tcp.getWorldPosition(v1); return [v1.x * K, H - v1.y * 
 // The hand points straight down close in, and leans forward as the wrist would near the end of the arm's reach
 // (0.855 m from the shoulder), so the elbow stays bent and the joints never have to race near full stretch.
 const lean = (u, v) => -Math.PI / 2 + Math.max(0, Math.min(1.1, (Math.hypot(u, v + .21 - .333) - .62) * 5));
-const go = (A, to, done, T) => A.queue.push({to: to === REST ? REST : {u: to.u, v: to.v, p: lean(to.u, to.v)}, done, T});
+const go = (A, to, done, T, until) => A.queue.push({to: to === REST ? REST : {u: to.u, v: to.v, p: lean(to.u, to.v)}, done, T, until}); // until: stay at the end of the move until this holds
 
 const mine = (A, p) => (X(p) < W / 2) === (A.side < 0); // each arm works its own half of the floor
-function armTask(A, p, gx, gy) { // pick the letter at page point (gx, gy); set it back at its home, or toss it to the arm whose half of the name it belongs to
+function armTask(A, p, gx, gy) { // pick the letter at page point (gx, gy); set it back at its home, or hand it to the arm whose half of the name it belongs to
   A.busy = true; A.rested = false; A.piece = p; p.claim = A;
   const g = armUV(A, gx, gy), hgy = p.hy - p.h * .22, h = armUV(A, p.hx, hgy), D = -Math.PI / 2;
-  const quit = () => { A.queue.length = 0; p.claim = null; A.piece = null; A.busy = false; };
+  const quit = () => { A.queue.length = 0; p.claim = null; A.piece = null; A.busy = false; if (GIVE && GIVE.from === A) GIVE = null; };
   go(A, {u: g.u, v: g.v + .12, p: D}, () => { A.open = 1; });
   go(A, {u: g.u, v: g.v, p: D}, () => { if (p.state === 'held' || Math.hypot(X(p) - gx, Y(p) - gy) > 30) return quit(); /* it was knocked away again */
     const t = tcpPage(A); p.state = 'held'; p.holder = A; A.off = [X(p) - t[0], Y(p) - t[1]]; A.open = 0; });
   go(A, {u: g.u, v: g.v, p: D}, null, .22);                                  // fingers close
-  if (p.side === A.side) {
+  if (p.side === A.side) place(A, p, g);
+  else { // it belongs to the other half of the name: carry it to the middle and hand it to the other arm
+    const B = ARMS[A.side < 0 ? 1 : 0], m = meet(A); GIVE = {p, from: A, to: B, there: false, got: false, taken: false};
     go(A, {u: g.u, v: Math.max(g.v + .16, .3), p: D});
-    go(A, {u: h.u, v: h.v + .09, p: D});
-    go(A, {u: h.u, v: h.v, p: D}, () => { p.state = 'back'; p.claim = null; A.piece = null; A.open = 1; say2(`placed '${p.el.textContent}'  ${++BOT.done}/${BOT.n}`); });
-    go(A, {u: h.u, v: h.v, p: D}, () => A.busy = false, .2);                  // fingers open; then straight on to the next letter
-  } else {
-    go(A, {u: .5, v: .4, p: D}, () => { // let go on a lob that comes down in front of the other arm
-      const B = ARMS[A.side < 0 ? 1 : 0], tx = (B.holder.position.x - B.side * .42) * K, T = .8, gr = 2800 * K / 830, drop = H - FLOOR - p.h / 2 - Y(p);
-      p.state = 'loose'; p.claim = null; p.rest = 0; A.piece = null; A.open = 1; say2(`toss '${p.el.textContent}' to the ${A.side < 0 ? 'right' : 'left'} arm`);
-      p.vx = (tx - X(p)) / T * .9; p.vy = (drop - .5 * gr * T * T) / T; p.va = -A.side * 3; });
-    go(A, {u: .5, v: .4, p: D}, () => A.busy = false, .15);
+    go(A, m, () => GIVE.there = true);
+    go(A, m, () => { A.piece = null; A.open = 1; }, .1, () => !GIVE || GIVE.got || GIVE.p.state !== 'held'); // holds it out until the other hand has it
+    go(A, m, null, .22);                                                     // fingers open
+    go(A, {u: m.u - .12, v: m.v + .1, p: D}, () => { A.busy = false; GIVE = null; });
   }
+}
+let GIVE = null; // the one hand-over in progress
+const meet = A => { const g = armUV(A, W / 2 + A.side * 24, 0); return {u: g.u, v: .36}; }; // each hand just its own side of the middle, at the same height
+function place(A, p, g) { // from where the hand is holding the letter (g), set it back in the name
+  const hgy = p.hy - p.h * .22, h = armUV(A, p.hx, hgy), D = 0;
+  go(A, {u: g.u, v: Math.max(g.v + .16, .3), p: D});
+  go(A, {u: h.u, v: h.v + .09, p: D});
+  go(A, {u: h.u, v: h.v, p: D}, () => { p.state = 'back'; p.claim = null; A.piece = null; A.open = 1; say2(`placed '${p.el.textContent}'  ${++BOT.done}/${BOT.n}`); });
+  go(A, {u: h.u, v: h.v, p: D}, () => A.busy = false, .2);                    // fingers open; then straight on to the next letter
+}
+function take(B) { // receive the letter the other arm is holding out
+  const G = GIVE, p = G.p, m = meet(B); G.taken = true; B.busy = true; B.rested = false;
+  const quit = () => { B.queue.length = 0; B.busy = false; };
+  go(B, {u: m.u, v: m.v + .1}, () => { B.open = 1; }, 0, () => GIVE !== G || G.there);
+  go(B, m, () => { if (GIVE !== G || p.state !== 'held') return quit(); B.open = 0; });
+  go(B, m, () => { if (GIVE !== G || p.state !== 'held') return quit(); /* it was knocked out of the other hand */
+    const t = tcpPage(B); p.holder = B; p.claim = B; B.piece = p; B.off = [X(p) - t[0], Y(p) - t[1]]; G.got = true; say2(`hand '${p.el.textContent}' to the ${B.side < 0 ? 'left' : 'right'} arm`); }, .22); // fingers close, then it is mine
+  go(B, m, null, .25);                                                       // the other hand lets go
+  place(B, p, m);
 }
 const STAT = {v: 0, a: 0}; // fastest joint speed (rad/s) and acceleration (rad/s²) seen: the self-test's measure of smooth motion
 function armStep(A, dt) {
-  if (!A.busy && GO && now - lastMess > .4) { // the command is in: a letter at rest on my half of the floor
-    const p = pieces.find(p => p.state === 'loose' && p.rest > .3 && !p.claim && mine(A, p)); if (p) armTask(A, p, X(p), Y(p) - ext(p) * .35); }
+  if (!A.busy && GIVE && GIVE.to === A && !GIVE.taken) take(A); // the other arm is bringing me a letter: that first
+  if (!A.busy && GO && now - lastMess > .4) { // the command is in: a letter at rest on my half of the floor; one of my own before one to hand over, and one hand-over at a time
+    const c = pieces.filter(p => p.state === 'loose' && p.rest > .3 && !p.claim && mine(A, p)), p = c.find(p => p.side === A.side) || (GIVE ? null : c[0]); if (p) armTask(A, p, X(p), Y(p) - ext(p) * .35); }
   if (!A.busy && !A.seg && !A.queue.length && !A.rested) { A.rested = true; go(A, REST); }
   if (!A.seg && A.queue.length) { const s = A.seg = A.queue.shift(); s.from = {...A.pose}; s.t = 0;
     s.T = s.T || Math.max(.3, Math.hypot(s.to.u - s.from.u, s.to.v - s.from.v) / .65, Math.abs(s.to.p - s.from.p) / 2); } // a turn of the wrist takes time too
   if (A.seg) { const s = A.seg, vj = Math.max(...A.pd.map(Math.abs));
-    A.rate = Math.max(.25, Math.min(1, (A.rate || 1) * (vj > 3 ? .93 : 1.03))); s.t += dt * A.rate; /* ease off whenever a joint nears 3 rad/s (folded up, a small hand move is a big joint move) */ const k = ease(Math.min(1, s.t / s.T));
+    A.rate = Math.max(.25, Math.min(1, (A.rate || 1) * (vj > 2.7 ? .92 : 1.03))); s.t += dt * A.rate; /* ease off whenever a joint nears 3 rad/s (folded up, a small hand move is a big joint move) */ const k = ease(Math.min(1, s.t / s.T));
     for (const c of 'uvp') A.pose[c] = s.from[c] + (s.to[c] - s.from[c]) * k;
-    if (s.t >= s.T) { A.seg = null; s.done && s.done(); } }
+    if (s.t >= s.T && (!s.until || s.until())) { A.seg = null; s.done && s.done(); } }
   ik(A, A.pose);
   if (dt > 0) for (let j = 0; j < 3; j++) { const d = (A.q[j] - A.pq[j]) / dt; STAT.v = Math.max(STAT.v, Math.abs(d)); STAT.a = Math.max(STAT.a, Math.abs(d - A.pd[j]) / dt); A.pd[j] = d; A.pq[j] = A.q[j]; }
   A.grip += (A.open - A.grip) * (1 - Math.exp(-dt * 16)); const f = .008 + .032 * A.grip; A.R.set('finger_joint1', f); A.R.set('finger_joint2', f);
@@ -340,8 +334,12 @@ function measure() {
   const nav = document.querySelector('nav').getBoundingClientRect(), sb = EYE.d / (EYE.d - BZ), un = (x, up, z) => { const c = (EYE.d - z) / EYE.d; return [EYE.x + (x / K - EYE.x) * c, EYE.y + (up / K - EYE.y) * c]; }; // page px → world, at depth z
   SH = clamp((H - FLOOR - nav.bottom) * .9 / (K * BOT.top1 * sb), .18, .3); BOT.R.root.scale.setScalar(SH);
   desk.scale.set(-SH, SH, SH); desk.position.set(un(Math.min(nav.right + 70, W * .74), 0, -.8)[0], FLOOR / K, -.8); // mirrored: the stool just right of the links, the desk under them
+  { // the photograph: as tall as the view above the floor's far edge (plus the eye's travel), as wide as the view, mirrored beyond its own width
+    const c = (EYE.d - WZ) / EYE.d, hh = (H / K - EYE.y) * c + EYE.y - FLOOR / K + .5, ww = W / K * c + 2;
+    photo.scale.set(ww, hh, 1); photo.position.set(W / 2 / K, FLOOR / K + hh / 2 - .04, WZ);
+    fitPhoto(); }
   { const [x, y] = un(W * .845, H * .8, -3), w = W * .245 / K * (EYE.d + 3) / EYE.d; wall.position.set(x, y, -3); wall.scale.setScalar(w); }
-  Object.assign(BOT, {x: W * .5, z: BZ, mode: 'roam', sit: 0, cheer: 0, moving: false}); GO = false; STAT.v = STAT.a = 0;
+  Object.assign(BOT, {x: W * .5, z: BZ, mode: 'roam', sit: 0, cheer: 0, moving: false}); GO = false; GIVE = null; STAT.v = STAT.a = 0;
   term.lines = ['# sweep the pointer fast', '# across the name', '$ ']; term.dirty = true;
 }
 
@@ -379,7 +377,7 @@ canvas.classList.add('on');
 // open by throwing two letters off, so the page shows what it does
 setTimeout(() => { if (on) { knock(pieces[1], -500, -300); knock(pieces[9], 700, -200); } }, 1400);
 window.__home = () => ({on, K: Math.round(K), ik: IKCHECK, arms: ARMS.map(A => ({busy: A.busy, q: A.q.map(v => +v.toFixed(2)), pose: A.pose})),
-  bot: {x: Math.round(BOT.x), z: +BOT.z.toFixed(2), mode: BOT.mode, sit: +BOT.sit.toFixed(2), go: GO, size: +SH.toFixed(3), term: term.lines.slice(-3)}, stat: {v: +STAT.v.toFixed(1), a: +STAT.a.toFixed(0)}, pieces: pieces.map(p => p.state)});
+  bot: {x: Math.round(BOT.x), z: +BOT.z.toFixed(2), mode: BOT.mode, sit: +BOT.sit.toFixed(2), go: GO, give: GIVE && (GIVE.got ? 'got' : GIVE.there ? 'there' : 'coming'), size: +SH.toFixed(3), term: term.lines.slice(-3)}, stat: {v: +STAT.v.toFixed(1), a: +STAT.a.toFixed(0)}, pieces: pieces.map(p => p.state)});
 window.__step = (secs, dt = 1 / 60) => { for (let i = 0; i < secs / dt; i++) advance(dt); show(); return window.__home(); }; // tests: run ahead without waiting
 window.__knock = (i, vx, vy) => knock(pieces[i], vx, vy);
 window.__bot = BOT;

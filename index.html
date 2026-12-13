@@ -31,7 +31,9 @@ body{margin:0;min-height:100svh;background:#141417 radial-gradient(110% 85% at 5
  font:17px/1.47 var(--sans);letter-spacing:-.022em;-webkit-font-smoothing:antialiased}
 html.arms,html.arms body{overflow:hidden;height:100%}
 .role,.seek{text-wrap:balance}
-.eyebrow,.role,.seek,nav{text-shadow:0 1px 10px rgba(8,8,10,.9)} /* stays readable over the room */
+.eyebrow,.role,.seek,nav,.note{text-shadow:0 1px 3px rgba(8,8,10,.95),0 0 14px rgba(8,8,10,.9)} /* stays readable over the photograph */
+html.arms main{background:radial-gradient(ellipse 34vw 38vh at 50% 50%,rgba(12,12,14,.72),rgba(12,12,14,.45) 55%,transparent 100%)}
+html.arms .note{color:#d2d2d7}
 main{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px}
 h1{margin:0;font-size:clamp(46px,8.4vw,118px);font-weight:700;letter-spacing:-.04em;line-height:1.05;user-select:none;-webkit-user-select:none}
 h1 .w{display:inline-block;white-space:nowrap}
@@ -53,6 +55,7 @@ nav a.cv{color:var(--blue)}
 #arms.on{opacity:1}
 .note{position:fixed;left:0;right:0;top:14px;margin:0;padding:0 24px;text-align:center;font-size:13px;color:var(--ink3)}
 #say{position:fixed;left:0;top:0;margin:0;padding:5px 10px;font:500 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;color:#141417;background:#f2f2f4;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:3}
+.note a{color:inherit}
 .note button{font:inherit;color:var(--ink);background:none;border:0;padding:14px 8px;margin:-14px 0 -14px 2px;text-decoration:underline;cursor:pointer}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -75,7 +78,7 @@ nav a.cv{color:var(--blue)}
 </main>
 <canvas id="arms" aria-hidden="true"></canvas>
 <p id="say" aria-hidden="true" hidden></p>
-<p class="note" id="note" hidden>Sweep the pointer fast across the name. Franka Panda and Booster T1 models from MuJoCo Menagerie. The T1's walk is replayed from a rollout of MuJoCo Playground's released policy, in simulation. <button id="pause" type="button">Pause</button></p>
+<p class="note" id="note" hidden>Sweep the pointer fast across the name. Franka Panda and Booster T1 models from MuJoCo Menagerie. The T1's walk is replayed from a rollout of MuJoCo Playground's released policy, in simulation. Photo: <a href="https://commons.wikimedia.org/wiki/File:Statue_of_Benjamin_Franklin_(College_Hall).jpg">Franklin statue at College Hall</a> by Abhiram Juvvadi, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>, resized and darkened. <button id="pause" type="button">Pause</button></p>
 <script type="module">
 // The robots need WebGL and a window with room for them (home.js, measure), and are left out for anyone who has
 // asked for less motion. Their models are not fetched until then.
