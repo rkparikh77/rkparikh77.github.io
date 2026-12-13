@@ -139,7 +139,7 @@ function dogPose(D) {
 }
 const DOGV = .42; // m/s on the page
 function dogStep(D, dt) {
-  D.t += dt; let tx = W * .32, p = D.piece;
+  D.t += dt; let tx = W * .39, p = D.piece;
   if (D.state === 'idle') {
     const c = pieces.filter(p => p.state === 'loose' && p.rest > .3 && !p.claim && !inZone(armOf(p), p));
     if (c.length && now - lastMess > .5) { p = D.piece = c.reduce((b, p) => Math.abs(X(p) - D.x) < Math.abs(X(b) - D.x) ? p : b); p.claim = D; D.state = 'go'; }
@@ -168,13 +168,14 @@ const UAV = (() => {
 })();
 const HANG = () => .07 * SD * K + 14; // px from the drone's centre down to the top of the letter it carries
 function uavStep(U, dt) {
-  U.t += dt; let p = U.piece, tx = W * .5, ty = H - FLOOR - .06 * SD * K, slow = false; // parked on the floor
+  U.t += dt; let p = U.piece, tx = W * .56, ty = H - FLOOR - .06 * SD * K, slow = false; // parked on the floor
   if (U.state === 'idle') {
     const c = pieces.filter(p => p.state === 'loose' && p.rest > .3 && !p.claim && !inZone(armOf(p), p));
     if (c.length && now - lastMess > .5) { p = U.piece = c.reduce((b, p) => Math.hypot(X(p) - U.x, Y(p) - U.y) < Math.hypot(X(b) - U.x, Y(b) - U.y) ? p : b); p.claim = U; U.state = 'go'; }
   }
   if (U.state === 'go') { if (p.state !== 'loose') { p.claim = null; U.piece = null; U.state = 'idle'; } else { tx = X(p); ty = Y(p) - ext(p) - HANG(); slow = true;
     if (Math.hypot(tx - U.x, ty - U.y) < 5 && Math.hypot(U.vx, U.vy) < 40) { p.state = 'hanging'; U.state = 'carry'; U.t = 0; const A = armOf(p); U.tx = (A.holder.position.x - A.side * (.36 + Math.random() * .12)) * K; } } }
+  else if (U.state === 'carry' && p.state !== 'hanging') { U.piece = null; U.state = 'idle'; }
   else if (U.state === 'carry') { tx = U.t < .25 ? U.x : U.tx; ty = H - FLOOR - 2 * ext(p) - HANG() - (U.t < .25 ? 0 : Math.min(.16 * K, 40 + Math.abs(U.tx - U.x) * .5)); slow = Math.abs(tx - U.x) < 60;
     if (U.t > .4 && Math.abs(tx - U.x) < 6 && Math.abs(U.vx) < 40 && Math.abs(ty - U.y) < 12) { p.state = 'loose'; p.vx = p.vy = p.va = 0; p.rest = 0; p.claim = null; U.piece = null; U.state = 'idle'; } }
   const kp = 26, kd = 9, amax = (slow ? 2.2 : 3.4) * K; // a damped pull to the target, with a ceiling on acceleration
@@ -236,23 +237,29 @@ function measure() {
   // one metre is K px: sized so a Panda standing 0.13 m in from a bottom corner reaches the middle of the name
   K = 900; for (let i = 0; i < 8; i++) K = Math.hypot(W / 2 - .13 * K, H - FLOOR - cy - .36 * K) / .74;
   on = W >= 1000 && H >= 640 && K < H * 1.25; // smaller, and the arms would rest on the links
-  root.classList.toggle('arms', on); note.hidden = !on; canvas.style.visibility = on ? '' : 'hidden';
+  root.classList.toggle('arms', on); note.hidden = !on; still = 0; canvas.style.visibility = on ? '' : 'hidden';
   renderer.setSize(W, H, false); cam.right = W / K; cam.top = H / K; cam.updateProjectionMatrix();
   ARMS.forEach(A => { A.holder.position.set(A.side < 0 ? .13 : W / K - .13, FLOOR / K, 0); A.queue.length = 0; A.seg = null; A.busy = false; A.piece = null; A.pose = {...REST}; A.open = 1; });
-  DOG.x = W * .32; DOG.state = 'idle'; DOG.piece = null; UAV.state = 'idle'; UAV.piece = null; UAV.x = W * .5; UAV.y = H - FLOOR - .06 * SD * K; UAV.vx = UAV.vy = 0;
+  DOG.x = W * .39; DOG.state = 'idle'; DOG.piece = null; UAV.state = 'idle'; UAV.piece = null; UAV.x = W * .56; UAV.y = H - FLOOR - .06 * SD * K; UAV.vx = UAV.vy = 0;
 }
 
 // ---------- loop ----------
-let last = 0;
+let last = 0, still = 0, paused = false;
+const pause = document.getElementById('pause');
+pause.onclick = () => { paused = !paused; pause.textContent = paused ? 'Play' : 'Pause'; }; // WCAG 2.2.2: the robots can be stopped
 function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(.04, (t - last) / 1000); last = t;
   if (!on) return;
-  advance(dt); renderer.render(scene, cam);
+  if (!paused) advance(dt);
+  const busy = pieces.some(p => p.state !== 'home') || ARMS.some(A => A.busy || A.seg) || DOG.walk > .02 || Math.hypot(UAV.vx, UAV.vy) > 2;
+  still = busy ? 0 : still + 1; if (still < 40) renderer.render(scene, cam); // nothing moving: leave the last frame up
 }
 function advance(dt) { // one step of everything that moves; also driven directly by window.__step for tests
   now += dt; ARMS.forEach(A => armStep(A, dt)); dogStep(DOG, dt); uavStep(UAV, dt);
   pieces.forEach(p => {
+    p.away = p.state === 'home' ? 0 : (p.away || 0) + dt;
+    if (p.away > 45 && p.state !== 'back') { p.state = 'back'; p.claim = null; } // failsafe: a letter nobody has managed to return goes home by itself
     if (p.state === 'loose') fall(p, dt);
     else if (p.state === 'back') { const k = Math.exp(-dt * 16); p.x *= k; p.y *= k; p.a = wrap(p.a) * k; if (Math.hypot(p.x, p.y) < .5 && Math.abs(p.a) < .01) p.state = 'home'; }
     else if (p.state !== 'home') carry(p, dt);
@@ -271,3 +278,9 @@ window.__home = () => ({on, K: Math.round(K), ik: IKCHECK, arms: ARMS.map(A => (
   dog: {state: DOG.state, x: Math.round(DOG.x)}, uav: {state: UAV.state, x: Math.round(UAV.x), y: Math.round(UAV.y)}, pieces: pieces.map(p => p.state)});
 window.__step = (secs, dt = 1 / 60) => { for (let i = 0; i < secs / dt; i++) advance(dt); renderer.render(scene, cam); return window.__home(); }; // tests: run ahead without waiting
 window.__knock = (i, vx, vy) => knock(pieces[i], vx, vy);
+if (location.hash === '#selftest') { // tools/test_home.py: throw every letter off at three frame rates, run ahead, report in the DOM
+  for (let i = 0; i < 300; i++) advance(1 / 60);
+  const secs = [1 / 60, .04, 1 / 120].map(dt => { pieces.forEach((p, i) => knock(p, (i % 3 - 1) * 900, -300)); let t = 0;
+    while (t < 44 && pieces.some(p => p.state !== 'home')) { for (let i = 0; i < 1 / dt; i++) advance(dt); t++; } return t; }); // under 45 s, so the failsafe has not been what brought them home
+  root.dataset.selftest = (on && secs.every(t => t < 44) && IKCHECK.every(e => e < 3) ? 'pass' : 'FAIL') + ' tidy s ' + secs.join(',') + ' ik mm ' + IKCHECK.join(',');
+}
