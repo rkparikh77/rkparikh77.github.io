@@ -1,7 +1,7 @@
 // Home: the name, and where to go from here. Sweep the pointer fast across the name, or click a letter, and it
 // flies off, falls and comes to rest on the floor. Then the two Franka Pandas put the name back: each picks up the
-// letters lying on its half of the floor; one that belongs to the other half of the name is carried to the middle and handed
-// to its partner. A small Booster T1 humanoid walks the floor after the pointer, steps out of the way of falling letters
+// letters lying on its half of the floor; one that belongs to the other half of the name is carried over the middle and set
+// down in its partner's half, both arms at once if need be. A small Booster T1 humanoid walks the floor after the pointer, steps out of the way of falling letters
 // and watches the hands work.
 // It is one 3D room seen through one camera. The plane the arms work in (z = 0) maps exactly onto the page: there
 // one metre is K pixels, so a hand lines up with the page's own (DOM) letters, and the room recedes behind it.
@@ -122,7 +122,7 @@ const ARMS = [-1, 1].map(side => {
   R.root.rotation.x = -Math.PI / 2; holder.add(R.root); if (side > 0) holder.rotation.y = Math.PI; scene.add(holder); // z up → y up; the right arm faces left
   tcp.position.z = .1034; R.body('hand').add(tcp);                                                                     // between the fingertips
   ['joint1', 'joint3', 'joint5'].forEach(j => R.set(j, 0)); R.set('joint7', .785);                                      // fingers open across the page, one in front of a letter and one behind
-  return {side, R, holder, tcp, q: [-.2, -2.3, 2.2], pose: {...REST}, queue: [], seg: null, open: 1, grip: 1, piece: null, busy: false, rested: true, off: [0, 0], pq: [0, 0, 0], pd: [0, 0, 0]};
+  return {side, R, holder, tcp, q: [-.2, -2.3, 2.2], pose: {...REST}, queue: [], seg: null, open: 1, grip: 1, piece: null, busy: false, rested: true, lane: 0, yaw: 0, off: [0, 0], pq: [0, 0, 0], pd: [0, 0, 0]};
 });
 function fk(A, out) {
   QJ.forEach((j, i) => A.R.set(j, A.q[i])); A.holder.updateMatrixWorld(true);
@@ -147,7 +147,7 @@ function ik(A, T, iters = 3) {
   return fk(A, f0);
 }
 // self-check: from the rest pose the solver must put the hand on points across the working area (3 mm)
-const IKCHECK = [[.33, .05, -1.57], [.45, .06, -1.57], [.7, .05, -1.2], [.58, .3, -1.57], [.4, .45, -1.57], [.62, .62, -1.57], [.74, .6, -1.2]].map(([u, v, p]) => {
+const IKCHECK = [[.33, .05, -1.57], [.45, .06, -1.57], [.7, .05, -1.2], [.76, .085, -.97], [.58, .3, -1.57], [.4, .45, -1.57], [.62, .62, -1.57], [.74, .6, -1.2]].map(([u, v, p]) => {
   const A = ARMS[0]; A.q = [-.2, -2.3, 2.2]; const f = ik(A, {u, v, p}, 60); return +(Math.hypot(f.u - u, f.v - v) * 1000).toFixed(2); });
 console.assert(IKCHECK.every(e => e < 3), 'Panda IK self-check failed (mm):', IKCHECK);
 ARMS.forEach(A => { A.q = [-.2, -2.3, 2.2]; ik(A, REST, 60); });
@@ -161,26 +161,29 @@ const lean = (u, v) => -Math.PI / 2 + Math.max(0, Math.min(1.1, (Math.hypot(u, v
 const go = (A, to, done, T, until) => A.queue.push({to: to === REST ? REST : {u: to.u, v: to.v, p: lean(to.u, to.v)}, done, T, until}); // until: stay at the end of the move until this holds
 
 const mine = (A, p) => (X(p) < W / 2) === (A.side < 0); // each arm works its own half of the floor
-function armTask(A, p, gx, gy) { // pick the letter at page point (gx, gy); set it back at its home, or hand it to the arm whose half of the name it belongs to
+function armTask(A, p, gx, gy) { // pick the letter at page point (gx, gy); set it back at its home, or pass it to the arm whose half of the name it belongs to
   A.busy = true; A.rested = false; A.piece = p; p.claim = A;
   const g = armUV(A, gx, gy), hgy = p.hy - p.h * .22, h = armUV(A, p.hx, hgy), D = -Math.PI / 2;
-  const quit = () => { A.queue.length = 0; p.claim = null; A.piece = null; A.busy = false; if (GIVE && GIVE.from === A) GIVE = null; };
+  const quit = () => { A.queue.length = 0; p.claim = null; A.piece = null; A.busy = false; A.lane = 0; };
   go(A, {u: g.u, v: g.v + .12, p: D}, () => { A.open = 1; });
   go(A, {u: g.u, v: g.v, p: D}, () => { if (p.state === 'held' || Math.hypot(X(p) - gx, Y(p) - gy) > 30) return quit(); /* it was knocked away again */
     const t = tcpPage(A); p.state = 'held'; p.holder = A; A.off = [X(p) - t[0], Y(p) - t[1]]; A.open = 0; });
   go(A, {u: g.u, v: g.v, p: D}, null, .22);                                  // fingers close
   if (p.side === A.side) place(A, p, g);
-  else { // it belongs to the other half of the name: carry it to the middle and hand it to the other arm
-    const B = ARMS[A.side < 0 ? 1 : 0], m = meet(A); GIVE = {p, from: A, to: B, there: false, got: false, taken: false};
-    go(A, {u: g.u, v: Math.max(g.v + .16, .3), p: D});
-    go(A, m, () => GIVE.there = true);
-    go(A, m, () => { A.piece = null; A.open = 1; }, .1, () => !GIVE || GIVE.got || GIVE.p.state !== 'held'); // holds it out until the other hand has it
-    go(A, m, null, .22);                                                     // fingers open
-    go(A, {u: m.u - .12, v: m.v + .1, p: D}, () => { A.busy = false; GIVE = null; });
+  else { // it belongs to the other half of the name: carry it over the middle and set it down on the floor in the other arm's half
+    const spot = [.05, .1].map(o => W / 2 - A.side * o * K), free = x => !pieces.some(q => q !== p && q.state === 'loose' && Math.abs(X(q) - x) < p.w * .8); // two places just over the middle; the one with no letter lying on it
+    const d = armUV(A, spot.find(free) || spot[0], 0), v = p.h * .72 / K; // the hand's height when the letter it holds stands on the floor
+    go(A, {u: g.u, v: Math.max(g.v + .16, .3), p: D}, () => A.lane = LANE);  // swing into my lane: both arms may cross the middle at once
+    go(A, {u: d.u, v: v + .13, p: D});
+    go(A, {u: d.u, v, p: D}, () => { p.state = 'loose'; p.claim = null; p.rest = 0; p.vx = p.vy = p.va = 0; A.piece = null; A.open = 1;
+      say2(`pass '${p.el.textContent}' to the ${A.side < 0 ? 'right' : 'left'} arm`); });
+    go(A, {u: d.u, v, p: D}, null, .2);                                      // fingers open
+    go(A, {u: d.u - .1, v: v + .14, p: D}, () => { A.lane = 0; A.busy = false; });
   }
 }
-let GIVE = null; // the one hand-over in progress
-const meet = A => { const g = armUV(A, W / 2 + A.side * 24, 0); return {u: g.u, v: .36}; }; // each hand just its own side of the middle, at the same height
+// Crossing the middle, each arm turns a little about its base (joint 1): the left one towards the viewer, the right
+// one away. Seen from the page the hands cross; in the room they pass in lanes about 6 cm apart either side of the page plane.
+const LANE = -.09;
 function place(A, p, g) { // from where the hand is holding the letter (g), set it back in the name
   const hgy = p.hy - p.h * .22, h = armUV(A, p.hx, hgy), D = 0;
   go(A, {u: g.u, v: Math.max(g.v + .16, .3), p: D});
@@ -188,28 +191,18 @@ function place(A, p, g) { // from where the hand is holding the letter (g), set 
   go(A, {u: h.u, v: h.v, p: D}, () => { p.state = 'back'; p.claim = null; A.piece = null; A.open = 1; say2(`placed '${p.el.textContent}'  ${++BOT.done}/${BOT.n}`); });
   go(A, {u: h.u, v: h.v, p: D}, () => A.busy = false, .2);                    // fingers open; then straight on to the next letter
 }
-function take(B) { // receive the letter the other arm is holding out
-  const G = GIVE, p = G.p, m = meet(B); G.taken = true; B.busy = true; B.rested = false;
-  const quit = () => { B.queue.length = 0; B.busy = false; };
-  go(B, {u: m.u, v: m.v + .1}, () => { B.open = 1; }, 0, () => GIVE !== G || G.there);
-  go(B, m, () => { if (GIVE !== G || p.state !== 'held') return quit(); B.open = 0; });
-  go(B, m, () => { if (GIVE !== G || p.state !== 'held') return quit(); /* it was knocked out of the other hand */
-    const t = tcpPage(B); p.holder = B; p.claim = B; B.piece = p; B.off = [X(p) - t[0], Y(p) - t[1]]; G.got = true; say2(`hand '${p.el.textContent}' to the ${B.side < 0 ? 'left' : 'right'} arm`); }, .22); // fingers close, then it is mine
-  go(B, m, null, .25);                                                       // the other hand lets go
-  place(B, p, m);
-}
 const STAT = {v: 0, a: 0}; // fastest joint speed (rad/s) and acceleration (rad/s²) seen: the self-test's measure of smooth motion
 function armStep(A, dt) {
-  if (!A.busy && GIVE && GIVE.to === A && !GIVE.taken) take(A); // the other arm is bringing me a letter: that first
-  if (!A.busy && GO && now - lastMess > .4) { // the command is in: a letter at rest on my half of the floor; one of my own before one to hand over, and one hand-over at a time
-    const c = pieces.filter(p => p.state === 'loose' && p.rest > .3 && !p.claim && mine(A, p)), p = c.find(p => p.side === A.side) || (GIVE ? null : c[0]); if (p) armTask(A, p, X(p), Y(p) - ext(p) * .35); }
+  if (!A.busy && GO && now - lastMess > .4) { // the command is in: a letter at rest on my half of the floor; one to pass across first, so the other arm gets it sooner
+    const c = pieces.filter(p => p.state === 'loose' && p.rest > .3 && !p.claim && mine(A, p)), p = c.find(p => p.side !== A.side) || c[0]; if (p) armTask(A, p, X(p), Y(p) - ext(p) * .35); }
   if (!A.busy && !A.seg && !A.queue.length && !A.rested) { A.rested = true; go(A, REST); }
   if (!A.seg && A.queue.length) { const s = A.seg = A.queue.shift(); s.from = {...A.pose}; s.t = 0;
     s.T = s.T || Math.max(.3, Math.hypot(s.to.u - s.from.u, s.to.v - s.from.v) / .65, Math.abs(s.to.p - s.from.p) / 2); } // a turn of the wrist takes time too
   if (A.seg) { const s = A.seg, vj = Math.max(...A.pd.map(Math.abs));
-    A.rate = Math.max(.25, Math.min(1, (A.rate || 1) * (vj > 2.7 ? .92 : 1.03))); s.t += dt * A.rate; /* ease off whenever a joint nears 3 rad/s (folded up, a small hand move is a big joint move) */ const k = ease(Math.min(1, s.t / s.T));
+    A.rate = Math.max(.25, Math.min(1, (A.rate || 1) * (vj > 2.5 ? .92 : 1.03))); s.t += dt * A.rate; /* ease off whenever a joint passes 2.5 rad/s (folded up, a small hand move is a big joint move) */ const k = ease(Math.min(1, s.t / s.T));
     for (const c of 'uvp') A.pose[c] = s.from[c] + (s.to[c] - s.from[c]) * k;
     if (s.t >= s.T && (!s.until || s.until())) { A.seg = null; s.done && s.done(); } }
+  A.yaw += (A.lane - A.yaw) * (1 - Math.exp(-dt * 5)); A.R.set('joint1', A.yaw);
   ik(A, A.pose);
   if (dt > 0) for (let j = 0; j < 3; j++) { const d = (A.q[j] - A.pq[j]) / dt; STAT.v = Math.max(STAT.v, Math.abs(d)); STAT.a = Math.max(STAT.a, Math.abs(d - A.pd[j]) / dt); A.pd[j] = d; A.pq[j] = A.q[j]; }
   A.grip += (A.open - A.grip) * (1 - Math.exp(-dt * 16)); const f = .008 + .032 * A.grip; A.R.set('finger_joint1', f); A.R.set('finger_joint2', f);
@@ -385,7 +378,7 @@ function measure() {
   SH = clamp((H - FLOOR - nav.bottom) * .9 / (K * BOT.top1 * sb), .18, .3); BOT.R.root.scale.setScalar(SH);
   desk.scale.set(-SH, SH, SH); desk.position.set(un(Math.min(nav.right + 70, W * .74), 0, -.8)[0], FLOOR / K, -.8); // mirrored: the stool just right of the links, the desk under them
   { const [x, y] = un(W * .845, H * .8, -3), w = W * .245 / K * (EYE.d + 3) / EYE.d; wall.position.set(x, y, -3); wall.scale.setScalar(w); }
-  Object.assign(BOT, {x: W * .5, z: BZ, mode: 'roam', sit: 0, cheer: 0, moving: false}); GO = false; GIVE = null; STAT.v = STAT.a = 0;
+  Object.assign(BOT, {x: W * .5, z: BZ, mode: 'roam', sit: 0, cheer: 0, moving: false}); GO = false; ARMS.forEach(A => { A.lane = A.yaw = 0; }); STAT.v = STAT.a = 0;
   term.lines = ['# sweep the pointer fast', '# across the name', '$ ']; term.dirty = true;
 }
 
@@ -423,7 +416,7 @@ canvas.classList.add('on');
 // open by throwing two letters off, so the page shows what it does
 setTimeout(() => { if (on) { knock(pieces[1], -500, -300); knock(pieces[9], 700, -200); } }, 1400);
 window.__home = () => ({on, K: Math.round(K), ik: IKCHECK, arms: ARMS.map(A => ({busy: A.busy, q: A.q.map(v => +v.toFixed(2)), pose: A.pose})),
-  bot: {x: Math.round(BOT.x), z: +BOT.z.toFixed(2), mode: BOT.mode, sit: +BOT.sit.toFixed(2), go: GO, give: GIVE && (GIVE.got ? 'got' : GIVE.there ? 'there' : 'coming'), size: +SH.toFixed(3), term: term.lines.slice(-3)}, stat: {v: +STAT.v.toFixed(1), a: +STAT.a.toFixed(0)}, pieces: pieces.map(p => p.state)});
+  bot: {x: Math.round(BOT.x), z: +BOT.z.toFixed(2), mode: BOT.mode, sit: +BOT.sit.toFixed(2), go: GO, lanes: ARMS.map(A => +A.yaw.toFixed(3)), size: +SH.toFixed(3), term: term.lines.slice(-3)}, stat: {v: +STAT.v.toFixed(1), a: +STAT.a.toFixed(0)}, pieces: pieces.map(p => p.state)});
 window.__step = (secs, dt = 1 / 60) => { for (let i = 0; i < secs / dt; i++) advance(dt); show(); return window.__home(); }; // tests: run ahead without waiting
 window.__knock = (i, vx, vy) => knock(pieces[i], vx, vy);
 window.__bot = BOT;
