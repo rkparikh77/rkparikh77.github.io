@@ -37,8 +37,8 @@ world.background = new THREE.Color(FOG); world.fog = new THREE.Fog(FOG, 7, 44);
 world.add(new THREE.HemisphereLight(0xc4d2ff, 0x16161c, 2.6)); { const l = new THREE.DirectionalLight(0xffffff, 1.4); l.position.set(-3, 6, 4); world.add(l); }
 const blobs = [];
 {
-  // A Penn robotics hall: red brick, tall arched windows at dusk, lab banners, chalkboards of the control maths the
-  // page itself runs on, motion-capture cameras on the beams, and a hardwood court floor lettered PENN.
+  // A Penn classroom on a hardwood court: a wall of blackboards chalked with the maths the page and the work behind
+  // it run on, and the floor lettered PENN.
   // Everything is drawn here (canvas textures); the lettering is this page's own, not a university mark.
   const BLUE = 0x011f5b, RED = 0x990000, tex = (w, h, draw, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
@@ -55,39 +55,46 @@ const blobs = [];
     g.fillStyle = '#011f5b'; g.fillText('PENN', 0, 4); g.lineWidth = 3; g.strokeStyle = '#990000'; g.strokeText('PENN', 0, 4); })}));
   court.position.set(0, .004, -3.1); land.add(court);
   for (const z of [-.45, -6.2]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(60, z < -1 ? .12 : .035).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: RED})); l.position.set(0, .004, z); land.add(l); } // court lines
-  const brick = tex(256, 256, (g, w, h) => { g.fillStyle = '#2a1512'; g.fillRect(0, 0, w, h);
-    for (let r = 0; r < 16; r++) for (let c = -1; c < 7; c++) { const v = 78 + Math.random() * 44; g.fillStyle = `rgb(${v + 30},${v * .42},${v * .34})`; g.fillRect(c * 40 + (r % 2) * 20 + 1.5, r * 16 + 1.5, 37, 13); } }, 30, 12);
-  const wallM = new THREE.MeshStandardMaterial({map: brick, roughness: .9});
-  const bw = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), wallM); bw.position.set(0, 7, WZ); land.add(bw);
-  for (const sx of [-1, 1]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), wallM); sw.position.set(sx * 9, 7, WZ + 10); sw.rotation.y = -sx * Math.PI / 2; land.add(sw); } // side walls
-  // arched windows: a unit-wide arch, 2.5 tall; stone surround behind the glass
-  const arch = new THREE.Shape(); arch.moveTo(0, 0); arch.lineTo(1, 0); arch.lineTo(1, 2); arch.absarc(.5, 2, .5, 0, Math.PI); arch.lineTo(0, 0);
-  const archG = new THREE.ShapeGeometry(arch, 24), stone = new THREE.MeshStandardMaterial({color: 0xa59a86, roughness: .85});
-  const glass = new THREE.MeshBasicMaterial({map: tex(128, 320, (g, w, h) => { const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#1d2c5e'); d.addColorStop(.55, '#55528a'); d.addColorStop(1, '#e3a071'); g.fillStyle = d; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#17120f'; g.lineWidth = 5; for (let x = 0; x <= w; x += w / 3) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += h / 6) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }, 1, 1 / 2.5)});
-  for (const x of [-6.2, -4.75, 4.75, 6.2]) { // none behind the name, so the text keeps a dark ground
-    const f = new THREE.Mesh(archG, stone); f.scale.setScalar(1.02); f.position.set(x - .51, .84, WZ + .02); land.add(f);
-    const w = new THREE.Mesh(archG, glass); w.scale.setScalar(.88); w.position.set(x - .44, .98, WZ + .04); land.add(w); }
-  const banner = (x, c, word) => { const b = new THREE.Mesh(new THREE.PlaneGeometry(.4, 1.35), new THREE.MeshBasicMaterial({map: tex(128, 432, (g, w, h) => { g.fillStyle = '#' + c.toString(16).padStart(6, '0'); g.fillRect(0, 0, w, h);
-    g.fillStyle = '#f4f1ea'; g.font = '700 58px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2); g.fillText(word, 0, 4); })})); b.position.set(x, 2.7, WZ + .06); land.add(b); };
-  banner(.75, BLUE, 'PENN'); banner(-2.75, RED, 'GRASP'); banner(-3.5, BLUE, 'xLAB'); banner(3.5, RED, 'ModLab');
-  // a chalkboard, upper left of the name: the equations this page and the work behind it run on
-  { const col2 = [['inverse kinematics', 1], ['Δq = (JᵀJ + λ²I)⁻¹ Jᵀe'], ['rigid-body dynamics', 1], ['M(q)q̈ + C(q,q̇)q̇ + g(q) = τ + Jᵀλ']],
-      col3 = [['model predictive control', 1], ['min Σ ‖xₖ − xᵣ‖²_Q + ‖uₖ‖²_R'], ['s.t.  xₖ₊₁ = f(xₖ, uₖ)'], ['MPPI', 1], ['wᵢ ∝ exp(−Sᵢ / λ)']];
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.2), new THREE.MeshBasicMaterial({map: tex(920, 480, (g, w, h) => {
-      g.fillStyle = '#6b4a2a'; g.fillRect(0, 0, w, h); g.fillStyle = '#14231d'; g.fillRect(12, 12, w - 24, h - 24); g.textBaseline = 'middle';
-      [col2, col3].forEach((c, k) => c.forEach(([t, head], i) => { g.fillStyle = head ? '#f2d98a' : '#e9efe9'; g.font = (head ? '600 24px' : 'italic 28px') + ' Georgia,"Times New Roman",serif'; g.fillText(t, 34 + k * 500, 62 + i * 78); }));
-      g.strokeStyle = 'rgba(233,239,233,.85)'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(300, 440); g.lineTo(335, 370); g.lineTo(400, 362); g.lineTo(420, 405); g.stroke(); // a three-link arm
-      [[300, 440], [335, 370], [400, 362]].forEach(([px, py]) => { g.beginPath(); g.arc(px, py, 7, 0, 7); g.stroke(); }); })}));
-    b.position.set(-1, 2.72, WZ + .07); land.add(b); }
-  const col = new THREE.MeshStandardMaterial({color: 0x39435c, roughness: .6, metalness: .3}), bar = new THREE.MeshBasicMaterial({color: 0xffe6c4});
-  for (const z of [-2.5, -6.5, -10.5]) { for (const sx of [-1, 1]) {
-    const c = new THREE.Mesh(new THREE.BoxGeometry(.3, 9, .3), col); c.position.set(sx * 4.7, 4.5, z); land.add(c);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(.1, .05, 2.2), bar); b.position.set(sx * 1.6, 5.2, z); land.add(b); } // ceiling lights
-    const t = new THREE.Mesh(new THREE.BoxGeometry(9.7, .3, .3), col); t.position.set(0, 6, z); land.add(t); } // roof beams
-  const cam0 = new THREE.MeshStandardMaterial({color: 0x15151a, roughness: .4}), ring = new THREE.MeshBasicMaterial({color: 0xff3b30}); // motion-capture cameras on the columns, ringed in red
-  for (const z of [-2.5, -6.5, -10.5]) for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(.22, .16, .2), cam0); c.position.set(sx * 4.45, 3.1, z); c.rotation.y = sx * .9; land.add(c);
-    const r = new THREE.Mesh(new THREE.RingGeometry(.035, .06, 20), ring); r.position.set(sx * 4.36, 3.1, z + .08); r.rotation.y = -sx * .9; land.add(r); }
+  // the classroom's back wall: wood below, plaster above, and across it two tiers of blackboards in a wooden frame
+  const plaster = new THREE.MeshStandardMaterial({color: 0x4b4a45, roughness: .95}), oak = new THREE.MeshStandardMaterial({color: 0x6a4a2c, roughness: .6});
+  const bw = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), plaster); bw.position.set(0, 7, WZ); land.add(bw);
+  for (const sx of [-1, 1]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), plaster); sw.position.set(sx * 9, 7, WZ + 10); sw.rotation.y = -sx * Math.PI / 2; land.add(sw); } // side walls
+  const wains = new THREE.Mesh(new THREE.PlaneGeometry(60, .85), oak); wains.position.set(0, .425, WZ + .02); land.add(wains);
+  // The boards: one chalk drawing, two boards wide and two tiers high, filling the wall from its left edge to where
+  // the wall screen hangs. Seen from the page the upper tier shows whole and the lower tier mostly hides behind the
+  // arm and the text, so the formulas are on top and the lower tier behind the name is left wiped clean.
+  const BW = 5.5, BH = 2.3, BX = -1.35, chalk = 'Chalkduster,"Bradley Hand","Segoe Print","Comic Sans MS",cursive';
+  const boards = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({map: tex(2112, 883, (g, w, h) => {
+    g.fillStyle = '#17241f'; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 110; k++) { g.fillStyle = `rgba(230,238,232,${.012 + Math.random() * .03})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 60 + Math.random() * 220, 16 + Math.random() * 40, Math.random() - .5, 0, 7); g.fill(); } // wiped chalk
+    const T = (t, x, y, px = 40, c = '#eef2ee') => { g.fillStyle = c; g.font = `${px}px ${chalk}`; g.fillText(t, x, y); }, Y = '#f4dc8c', B = '#9fd0ff', P = '#ffb3c4';
+    const line = (c, ...p) => { g.strokeStyle = c; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+    const dot = (x, y) => { g.beginPath(); g.arc(x, y, 10, 0, 7); g.strokeStyle = '#eef2ee'; g.lineWidth = 5; g.stroke(); };
+    const M = w / 2, mid = h * .44; g.textBaseline = 'middle';
+    // board 1, top: kinematics and dynamics
+    T('1. Kinematics', 44, 56, 42, Y); line(Y, [44, 86], [400, 86]);
+    T('x = f(q)      J = ∂f / ∂q', 44, 138); T('Δq = (JᵀJ + λ²I)⁻¹ Jᵀ e', 44, 200); T('← the arms on this page', 60, 252, 27, B);
+    line('#eef2ee', [760, 250], [800, 150], [890, 118], [925, 182]); dot(760, 250); dot(800, 150); dot(890, 118); T('q₁', 716, 222, 28); T('q₂', 800, 112, 28); T('q₃', 905, 86, 28);
+    T('2. Dynamics', 44, 306, 36, Y); T('M(q)q̈ + C(q,q̇)q̇ + g(q) = τ + Jᵀλ', 310, 308, 32);
+    T('τ = Kₚ(q* − q) − K_d q̇', 310, 356, 28, P);
+    // board 1, lower tier: a feedback loop (mostly behind the left arm)
+    const ly = mid + 150; line(B, [70, ly], [180, ly]); g.strokeStyle = B; g.lineWidth = 5; g.strokeRect(180, ly - 38, 150, 76); T('K', 238, ly, 36, B); line(B, [330, ly], [430, ly]); g.strokeRect(430, ly - 38, 190, 76); T('robot', 458, ly, 32, B);
+    line(B, [620, ly], [730, ly], [730, ly + 110], [120, ly + 110], [120, ly]); T('x', 745, ly - 4, 30, B); T('u', 372, ly - 30, 30, B);
+    // board 2, top: optimal control on the left, learning on the right. Below, the board is wiped: the name stands there.
+    T('3. Optimal control', M + 44, 56, 42, Y); line(Y, [M + 44, 86], [M + 500, 86]);
+    T('min  Σ ℓ(xₖ, uₖ) + ℓ_N(x_N)', M + 44, 138, 34); T('s.t.  xₖ₊₁ = f(xₖ, uₖ)', M + 44, 196, 34);
+    T('LQR:  u = −Kx', M + 44, 262, 32, P); T('K = (R + BᵀPB)⁻¹ BᵀPA', M + 44, 318, 32, P);
+    T('4. Learning', M + 580, 56, 42, Y); line(Y, [M + 580, 86], [M + 880, 86]);
+    T('V(s) = maxₐ [ r + γV(s′) ]', M + 580, 138, 30); T('∇J = E[ ∇log π · A ]', M + 580, 196, 30);
+    T('zₖ₊₁ = fθ(zₖ, aₖ)', M + 580, 262, 30, B); T('wᵢ ∝ exp(−Sᵢ / λ)', M + 580, 318, 30, B);
+    // the frame: two boards, two tiers
+    g.fillStyle = '#5a3d22'; [0, M - 10, w - 20].forEach(x => g.fillRect(x, 0, 20, h)); g.fillRect(0, 0, w, 18); g.fillRect(0, h - 18, w, 18); g.fillRect(0, mid - 8, w, 16); })}));
+  boards.position.set(BX, .9 + BH / 2, WZ + .05); land.add(boards);
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(BW, .04, .12), oak); tray.position.set(BX, .88, WZ + .1); land.add(tray); // chalk tray, with chalk and an eraser
+  [[-3.2, 0xf2f2ee], [-3.05, 0xf4dc8c], [-.6, 0xf2f2ee], [.9, 0x9fd0ff]].forEach(([x, c]) => { const k = new THREE.Mesh(new THREE.BoxGeometry(.11, .02, .02), new THREE.MeshBasicMaterial({color: c})); k.position.set(x, .915, WZ + .12); land.add(k); });
+  { const e = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, .08), new THREE.MeshStandardMaterial({color: 0x2c2c30})); e.position.set(.5, .925, WZ + .12); land.add(e); }
+  const bar = new THREE.MeshBasicMaterial({color: 0xffe6c4});
+  for (const z of [-2.5, -6.5, -10.5]) for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.1, .05, 2.2), bar); b.position.set(sx * 1.6, 5.2, z); land.add(b); } // ceiling lights
   // soft contact shadows under the arms' bases and the humanoid
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
