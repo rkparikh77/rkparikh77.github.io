@@ -123,19 +123,19 @@ function armTask(A, p, gx, gy) { // pick the letter at page point (gx, gy); set 
   if (p.side === A.side) {
     go(A, {u: g.u, v: Math.max(g.v + .16, .3), p: D});
     go(A, {u: h.u, v: h.v + .09, p: D});
-    go(A, {u: h.u, v: h.v, p: D}, () => { p.state = 'back'; p.claim = null; A.piece = null; A.open = 1; });
+    go(A, {u: h.u, v: h.v, p: D}, () => { p.state = 'back'; p.claim = null; A.piece = null; A.open = 1; say2(`placed '${p.el.textContent}'  ${++BOT.done}/${BOT.n}`); });
     go(A, {u: h.u, v: h.v, p: D}, () => A.busy = false, .2);                  // fingers open; then straight on to the next letter
   } else {
     go(A, {u: .5, v: .4, p: D}, () => { // let go on a lob that comes down in front of the other arm
       const B = ARMS[A.side < 0 ? 1 : 0], tx = (B.holder.position.x - B.side * .42) * K, T = .8, gr = 2800 * K / 830, drop = H - FLOOR - p.h / 2 - Y(p);
-      p.state = 'loose'; p.claim = null; p.rest = 0; A.piece = null; A.open = 1;
+      p.state = 'loose'; p.claim = null; p.rest = 0; A.piece = null; A.open = 1; say2(`toss '${p.el.textContent}' to the ${A.side < 0 ? 'right' : 'left'} arm`);
       p.vx = (tx - X(p)) / T * .9; p.vy = (drop - .5 * gr * T * T) / T; p.va = -A.side * 3; });
     go(A, {u: .5, v: .4, p: D}, () => A.busy = false, .15);
   }
 }
 const STAT = {v: 0, a: 0}; // fastest joint speed (rad/s) and acceleration (rad/s²) seen: the self-test's measure of smooth motion
 function armStep(A, dt) {
-  if (!A.busy && now - lastMess > .4) { // a letter at rest on my half of the floor
+  if (!A.busy && GO && now - lastMess > .4) { // the command is in: a letter at rest on my half of the floor
     const p = pieces.find(p => p.state === 'loose' && p.rest > .3 && !p.claim && mine(A, p)); if (p) armTask(A, p, X(p), Y(p) - ext(p) * .35); }
   if (!A.busy && !A.seg && !A.queue.length && !A.rested) { A.rested = true; go(A, REST); }
   if (!A.seg && A.queue.length) { const s = A.seg = A.queue.shift(); s.from = {...A.pose}; s.t = 0;
@@ -150,50 +150,101 @@ function armStep(A, dt) {
 }
 
 // ===================================================================================
-// Booster T1, drawn small: walks the floor after the pointer replaying one recorded stride (frames advance with
-// distance travelled, so the feet do not slide); standing, it eases to the policy's default pose and faces the
-// viewer. It steps away from a letter falling on it, and its head follows a hand that is carrying, else the pointer.
+// Booster T1, drawn small. Idle, it walks the front of the floor after the pointer and faces the viewer when it
+// stops. When letters fall it runs back to its desk, sits, and types the command that starts the arms; the
+// terminal (on its laptop and mirrored on the wall screen) logs what the arms do; when the name is whole it
+// stands and cheers. Walking replays one recorded stride (frames advance with distance travelled, so the feet do
+// not slide); sitting and cheering are poses set by hand on the same joints.
 // ===================================================================================
-const SH = .22, NW = WALK.n, NJ = WALK.joints.length, BZ = -.38; // 22 % size; it stands a little behind the plane the arms work in
+let SH = .28, GO = false; // SH: its size, set by measure to fit under the links. GO: the command has been entered, the arms may work
+const NW = WALK.n, NJ = WALK.joints.length, BZ = -.38, CMD = 'python arms.py --tidy';
+const POSE = {
+  sit: {Left_Hip_Pitch: -1.5, Right_Hip_Pitch: -1.5, Left_Knee_Pitch: 1.5, Right_Knee_Pitch: 1.5, Left_Ankle_Pitch: 0, Right_Ankle_Pitch: 0,
+    Left_Shoulder_Pitch: -.9, Right_Shoulder_Pitch: -.9, Left_Elbow_Pitch: .6, Right_Elbow_Pitch: .6},
+  cheer: {Left_Shoulder_Pitch: -2.8, Right_Shoulder_Pitch: -2.8, Left_Shoulder_Roll: -1.1, Right_Shoulder_Roll: 1.1}};
 const BOT = (() => {
-  const R = mkT1(), holder = new THREE.Group(); R.root.rotation.x = -Math.PI / 2; R.root.scale.setScalar(SH); holder.add(R.root); scene.add(holder);
-  return {R, holder, trunk: R.frame('Trunk'), x: 0, tx: 0, dir: 1, yaw: -Math.PI / 2, f: 0, walk: 0, moving: false, dodge: 0, hy: 0, hp: 0, lift: 0, top: 0};
+  const R = mkT1(), holder = new THREE.Group(); R.root.rotation.x = -Math.PI / 2; holder.add(R.root); scene.add(holder);
+  return {R, holder, trunk: R.frame('Trunk'), x: 0, z: BZ, yaw: -Math.PI / 2, f: 0, walk: 0, moving: false, mode: 'roam', sit: 0, cheer: 0, typed: 0, t: 0, t0: 0, n: 0, done: 0,
+    hy: 0, hp: 0, top1: 1, seat1: .3, q: {}};
 })();
-const qy = new THREE.Quaternion(), qI = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1);
+const qy = new THREE.Quaternion(), qI = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1), bbox = new THREE.Box3();
 function botPose(B) {
-  const i = Math.floor(B.f) % NW, w = B.walk;
-  WALK.joints.forEach((j, k) => B.R.set(j, WALK.stand[k] + (WALK.q[NJ * i + k] - WALK.stand[k]) * w));
-  B.R.set('AAHead_yaw', B.hy); B.R.set('Head_pitch', B.hp);
-  const q = WALK.quat, o = 4 * i; qy.set(q[o + 1], q[o + 2], q[o + 3], q[o]); // heading dropped: it always walks along the floor
+  const i = Math.floor(B.f) % NW, w = B.walk, q = B.q;
+  WALK.joints.forEach((j, k) => q[j] = WALK.stand[k] + (WALK.q[NJ * i + k] - WALK.stand[k]) * w);
+  for (const j in POSE.sit) q[j] += (POSE.sit[j] - q[j]) * B.sit;
+  for (const j in POSE.cheer) q[j] += (POSE.cheer[j] - q[j]) * B.cheer;
+  if (B.sit > .9 && B.typed < CMD.length) { const tap = Math.sin(now * 40) * .13; q.Left_Elbow_Pitch += tap; q.Right_Elbow_Pitch -= tap; } // typing
+  q.AAHead_yaw = B.hy; q.Head_pitch = B.hp;
+  for (const j in q) B.R.set(j, q[j]);
+  const Q = WALK.quat, o = 4 * i; qy.set(Q[o + 1], Q[o + 2], Q[o + 3], Q[o]); // heading dropped: where it faces is the holder's business
   const yaw = Math.atan2(2 * (qy.w * qy.z + qy.x * qy.y), 1 - 2 * (qy.y * qy.y + qy.z * qy.z));
   B.trunk.quaternion.setFromAxisAngle(zAxis, -yaw).multiply(qy).slerp(qI, 1 - w);
   B.trunk.position.set(0, 0, WALK.standz + (WALK.z[i] - WALK.standz) * w);
 }
-{ // stand it on the floor: lowest point of the standing pose at y = 0; note how tall it is
-  botPose(BOT); BOT.holder.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(BOT.holder);
-  BOT.lift = -b.min.y; BOT.top = b.max.y - b.min.y;
+{ // at full size: how tall it stands, and how high its knees are when it sits (that is the height of its stool)
+  botPose(BOT); BOT.holder.updateMatrixWorld(true); bbox.setFromObject(BOT.holder); BOT.top1 = bbox.max.y - bbox.min.y;
+  BOT.sit = 1; botPose(BOT); BOT.holder.updateMatrixWorld(true); bbox.setFromObject(BOT.holder);
+  BOT.seat1 = BOT.R.frame('Shank_Left').getWorldPosition(v1).y - bbox.min.y - .06; BOT.sit = 0;
+}
+
+// the terminal: one canvas, shown on the laptop and on the wall screen
+const term = {cv: document.createElement('canvas'), lines: [], dirty: true, blink: 0};
+term.cv.width = 512; term.cv.height = 300; term.tex = new THREE.CanvasTexture(term.cv); term.tex.colorSpace = THREE.SRGBColorSpace;
+const say2 = (...l) => { term.lines.push(...l); while (term.lines.length > 8) term.lines.shift(); term.dirty = true; };
+function termDraw() {
+  const g = term.cv.getContext('2d'); g.fillStyle = '#0a0d12'; g.fillRect(0, 0, 512, 300); g.fillStyle = '#1a2029'; g.fillRect(0, 0, 512, 30);
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(20 + i * 20, 15, 6, 0, 7); g.fill(); });
+  g.font = '600 13px ui-monospace,Menlo,monospace'; g.fillStyle = '#7d8794'; g.fillText('t1@lab: ~/home', 190, 20); g.font = '500 21px ui-monospace,Menlo,monospace';
+  term.lines.forEach((l, i) => { g.fillStyle = l[0] === '$' ? '#f2f4f7' : l[0] === '#' ? '#7d8794' : '#7ee29a'; g.fillText(l + (i === term.lines.length - 1 && term.blink ? '█' : ''), 16, 62 + i * 30); });
+  term.tex.needsUpdate = true; term.dirty = false;
+}
+const tmat = new THREE.MeshBasicMaterial({map: term.tex, fog: false, side: THREE.DoubleSide}), wood = new THREE.MeshStandardMaterial({color: 0x5a5a6a, roughness: .6});
+const wall = new THREE.Group(), desk = new THREE.Group(); world.add(wall, desk);
+{ // wall screen: a unit-wide panel, placed and sized by measure
+  const f = new THREE.Mesh(new THREE.BoxGeometry(1.06, 300 / 512 + .06, .04), new THREE.MeshStandardMaterial({color: 0x23232b, roughness: .5})); f.position.z = -.03;
+  wall.add(f, new THREE.Mesh(new THREE.PlaneGeometry(1, 300 / 512), tmat));
+  // desk, stool and laptop, built for a humanoid of size 1 and scaled with it; the origin is the stool, the desk is on its +x side (measure mirrors it)
+  const box = (w, h, d, x, y, z, m = wood) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); desk.add(b); return b; };
+  const sh = BOT.seat1, dh = sh + .28;
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(.13, .11, sh, 20), wood); st.position.y = sh / 2; desk.add(st);
+  box(.62, .04, .5, .62, dh, 0); box(.04, dh, .46, .9, dh / 2, 0); box(.04, dh, .46, .36, dh / 2, 0);
+  box(.3, .02, .24, .6, dh + .03, 0, new THREE.MeshStandardMaterial({color: 0x9a9aa8, roughness: .4, metalness: .6}));
+  const lid = new THREE.Mesh(new THREE.PlaneGeometry(.3, .2), tmat); lid.position.set(.74, dh + .14, 0); lid.rotation.y = -Math.PI / 2 + .55; lid.rotation.order = 'YXZ'; lid.rotation.x = -.2; desk.add(lid);
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function botStep(B, dt) {
-  const wl = ARMS[0].holder.position.x * K + .34 * K, wr = ARMS[1].holder.position.x * K - .34 * K, headY = H - FLOOR - B.top * K;
-  const hit = pieces.find(p => p.state === 'loose' && p.rest === 0 && Math.abs(X(p) - B.x) < 80 && Y(p) > headY - 170);
-  if (hit && B.dodge <= 0) { B.dodge = .8; B.tx = B.x + (B.x >= X(hit) ? 1 : -1) * 170; } // a letter is coming down on it: step aside
-  B.dodge -= dt; if (B.dodge <= 0 && seen) B.tx = px;
-  const dx = clamp(B.tx, wl, wr) - B.x, vmax = (B.dodge > 0 ? .4 : .24) * K;
-  if (Math.abs(dx) > 45) B.moving = true; else if (Math.abs(dx) < 8) B.moving = false; // does not shuffle after every small move of the pointer
-  const v = B.moving ? Math.sign(dx) * Math.min(vmax, Math.abs(dx) * 4) : 0;
-  B.x += v * dt; if (B.moving) B.dir = Math.sign(dx);
-  B.walk += ((B.moving ? 1 : 0) - B.walk) * (1 - Math.exp(-dt * 8));
-  B.f += Math.abs(v) / K / SH / WALK.step * dt;
-  const want = B.moving ? (B.dir > 0 ? -.35 : -Math.PI + .35) : -Math.PI / 2, k = 1 - Math.exp(-dt * 6); B.yaw += (want - B.yaw) * k; // side-on to walk, facing the viewer to stand
-  const A = ARMS.find(A => A.piece && A.piece.state === 'held'), [ix, iy] = A ? tcpPage(A) : seen ? [px, py] : [B.x, headY], face = Math.sin(-B.yaw);
-  B.hy += (clamp((ix - B.x) / W * 3.2, -1.1, 1.1) * face - B.hy) * k; B.hp += (clamp((iy - headY) / H * 1.3, -.35, .5) - B.hp) * k;
-  botPose(B); B.holder.rotation.y = B.yaw; B.holder.position.set(B.x / K, B.lift + FLOOR / K, BZ);
-  blobs[2].position.set(B.x / K, FLOOR / K + .006, BZ);
-  const msg = pieces.some(p => p.state === 'loose') ? 'Fallen objects detected' : '';
+  const wl = ARMS[0].holder.position.x * K + .34 * K, wr = ARMS[1].holder.position.x * K - .34 * K, k = 1 - Math.exp(-dt * 7);
+  const messy = pieces.some(p => p.state !== 'home'), seatX = desk.position.x * K, seatZ = desk.position.z;
+  let tx = seen ? clamp(px, wl, wr) : W / 2, tz = BZ, vmax = .26, rest = -Math.PI / 2, msg = '';
+  if (messy && B.mode !== 'desk') { B.mode = 'desk'; B.typed = 0; B.t0 = now; B.n = B.done = 0; GO = false; term.lines = ['$ ']; term.dirty = true; }
+  if (B.mode === 'desk') {
+    tx = seatX; tz = seatZ; vmax = .75; rest = Math.PI; // runs; sits side-on, facing the desk
+    const there = Math.hypot((tx - B.x) / K, tz - B.z) < .02;
+    B.sit += ((there ? 1 : 0) - B.sit) * k;
+    if (B.sit > .9 && !GO) { B.typed = Math.min(CMD.length, B.typed + dt * 26); const l = '$ ' + CMD.slice(0, Math.floor(B.typed)); if (l !== term.lines[term.lines.length - 1]) { term.lines[term.lines.length - 1] = l; term.dirty = true; } }
+    if (!GO && (B.typed >= CMD.length || now - B.t0 > 6)) { GO = true; B.typed = CMD.length; B.n = pieces.filter(p => p.state !== 'home').length; say2('ik: damped least squares, 2 arms', `fallen: ${B.n} letter${B.n > 1 ? 's' : ''}`); } // 6 s: the arms never wait long for it
+    if (!GO) msg = 'Fallen objects detected';
+    if (GO && !messy && !ARMS.some(A => A.busy)) { B.mode = 'cheer'; B.t = 0; say2(`name restored in ${(now - B.t0).toFixed(1)} s`, '$ '); }
+  } else if (B.mode === 'cheer') { tx = B.x; tz = B.z; B.t += dt; B.sit += (0 - B.sit) * k; if (B.t > 1.9) B.mode = 'roam'; }
+  B.cheer += ((B.mode === 'cheer' && B.t > .25 ? 1 : 0) - B.cheer) * k;
+  // walk towards (tx, tz) on the floor
+  const dx = (tx - B.x) / K, dz = tz - B.z, dist = Math.hypot(dx, dz);
+  if (dist > (B.mode === 'roam' ? .05 : .02)) B.moving = true; else if (dist < .012) B.moving = false; // idle, it does not shuffle after every small move of the pointer
+  const v = B.moving && B.sit < .3 ? Math.min(vmax, dist * 5) : 0;
+  if (v > 0) { B.x += dx / dist * v * dt * K; B.z += dz / dist * v * dt; }
+  B.walk += ((v > .02 ? 1 : 0) - B.walk) * k; B.f += v / SH / WALK.step * dt;
+  B.yaw += wrap((v > .02 ? Math.atan2(-dz, dx) : rest) - B.yaw) * k;
+  // head: at the laptop when seated; else a hand that is carrying, else the pointer
+  const sc = EYE.d / (EYE.d - B.z), sx = (EYE.x + (B.x / K - EYE.x) * sc) * K, headY = H - (EYE.y + (FLOOR / K + B.top1 * SH - EYE.y) * sc) * K; // where its head is on the page
+  const A = ARMS.find(A => A.piece && A.piece.state === 'held'), [ix, iy] = A ? tcpPage(A) : seen ? [px, py] : [sx, headY], face = B.sit > .5 ? 0 : Math.sin(-B.yaw);
+  B.hy += (clamp((ix - sx) / W * 3.2, -1.1, 1.1) * face - B.hy) * k; B.hp += ((B.sit > .5 ? .25 : clamp((iy - headY) / H * 1.3, -.35, .5)) - B.hp) * k;
+  botPose(B); B.holder.rotation.y = B.yaw; B.holder.position.set(B.x / K, 0, B.z); B.holder.updateMatrixWorld(true); bbox.setFromObject(B.holder);
+  B.holder.position.y = FLOOR / K - bbox.min.y + Math.abs(Math.sin(now * 10)) * .018 * B.cheer; // feet on the floor in every pose; a bounce when cheering
+  blobs[2].position.set(B.x / K, FLOOR / K + .006, B.z);
+  const bl = B.mode === 'desk' && Math.floor(now * 2.5) % 2; if (bl !== term.blink) { term.blink = bl; term.dirty = true; }
+  if (term.dirty) termDraw();
   if (say.textContent !== msg) { say.textContent = msg; say.hidden = !msg; }
-  if (msg) { const sc = EYE.d / (EYE.d - BZ), sx = (EYE.x + (B.x / K - EYE.x) * sc) * K, sy = H - (EYE.y + (FLOOR / K + B.top - EYE.y) * sc) * K; // where its head is on the page
-    say.style.transform = `translate(${sx.toFixed(1)}px,${(sy - 34).toFixed(1)}px) translateX(-50%)`; }
+  if (msg) say.style.transform = `translate(${sx.toFixed(1)}px,${(headY - 34).toFixed(1)}px) translateX(-50%)`;
 }
 
 // ===================================================================================
@@ -203,6 +254,7 @@ const knock = (p, vx, vy) => {
   if (p.state === 'held') return;
   const v = Math.hypot(vx, vy) || 1, k = Math.min(1, 1500 / v);
   p.vx = vx * k * .75 + (Math.random() - .5) * 500; p.vy = vy * k * .5 - 250 - Math.random() * 450; p.va = (Math.random() - .5) * 16;
+  if (GO && p.state === 'home') BOT.n++;
   p.state = 'loose'; p.rest = 0; lastMess = now;
 };
 function fall(p, dt) {
@@ -262,7 +314,13 @@ function measure() {
   renderer.setSize(W, H, false); back.setSize(W, H, false); land.position.set(W / 2 / K, FLOOR / K, 0); EYE.ox = EYE.oy = 0; view();
   ARMS.forEach(A => { A.holder.position.set(A.side < 0 ? .13 : W / K - .13, FLOOR / K, 0); A.queue.length = 0; A.seg = null; A.busy = false; A.piece = null; A.rested = true; A.pose = {...REST}; A.open = 1; ik(A, REST, 60); A.pq = [...A.q]; A.pd = [0, 0, 0]; });
   ARMS.forEach((A, i) => blobs[i].position.set(A.holder.position.x, FLOOR / K + .006, -.02));
-  BOT.x = BOT.tx = W * .5; BOT.dodge = 0; BOT.moving = false; STAT.v = STAT.a = 0;
+  // the humanoid: as tall as the gap under the links allows (it stands a little way back, so perspective shrinks it)
+  const nav = document.querySelector('nav').getBoundingClientRect(), sb = EYE.d / (EYE.d - BZ), un = (x, up, z) => { const c = (EYE.d - z) / EYE.d; return [EYE.x + (x / K - EYE.x) * c, EYE.y + (up / K - EYE.y) * c]; }; // page px → world, at depth z
+  SH = clamp((H - FLOOR - nav.bottom) * .97 / (K * BOT.top1 * sb), .18, .3); BOT.R.root.scale.setScalar(SH);
+  desk.scale.set(-SH, SH, SH); desk.position.set(un(Math.min(nav.right + 70, W * .74), 0, -.8)[0], FLOOR / K, -.8); // mirrored: the stool just right of the links, the desk under them
+  { const [x, y] = un(W * .8, H * .8, -3), w = W * .27 / K * (EYE.d + 3) / EYE.d; wall.position.set(x, y, -3); wall.scale.setScalar(w); }
+  Object.assign(BOT, {x: W * .5, z: BZ, mode: 'roam', sit: 0, cheer: 0, moving: false}); GO = false; STAT.v = STAT.a = 0;
+  term.lines = ['# sweep the pointer fast', '# across the name', '$ ']; term.dirty = true;
 }
 
 // ---------- loop ----------
@@ -276,7 +334,7 @@ function frame(t) {
   if (!paused) advance(dt);
   const tx = seen ? (px / W - .5) * .3 : 0, ty = seen ? (.5 - py / H) * .12 : 0, kc = 1 - Math.exp(-dt * 5), drift = Math.abs(tx - EYE.ox) + Math.abs(ty - EYE.oy) > 2e-4;
   if (drift) { EYE.ox += (tx - EYE.ox) * kc; EYE.oy += (ty - EYE.oy) * kc; view(); }
-  const busy = drift || pieces.some(p => p.state !== 'home') || ARMS.some(A => A.busy || A.seg) || BOT.walk > .02 || BOT.moving;
+  const busy = drift || pieces.some(p => p.state !== 'home') || ARMS.some(A => A.busy || A.seg) || BOT.walk > .02 || BOT.moving || BOT.mode !== 'roam';
   still = busy ? 0 : still + 1; if (still < 40) show(); // nothing moving: leave the last frame up
 }
 function advance(dt) { // one step of everything that moves; also driven directly by window.__step for tests
@@ -299,9 +357,10 @@ canvas.classList.add('on');
 // open by throwing two letters off, so the page shows what it does
 setTimeout(() => { if (on) { knock(pieces[1], -500, -300); knock(pieces[9], 700, -200); } }, 1400);
 window.__home = () => ({on, K: Math.round(K), ik: IKCHECK, arms: ARMS.map(A => ({busy: A.busy, q: A.q.map(v => +v.toFixed(2)), pose: A.pose})),
-  bot: {x: Math.round(BOT.x), moving: BOT.moving, say: say.textContent}, stat: {v: +STAT.v.toFixed(1), a: +STAT.a.toFixed(0)}, pieces: pieces.map(p => p.state)});
+  bot: {x: Math.round(BOT.x), z: +BOT.z.toFixed(2), mode: BOT.mode, sit: +BOT.sit.toFixed(2), go: GO, size: +SH.toFixed(3), term: term.lines.slice(-3)}, stat: {v: +STAT.v.toFixed(1), a: +STAT.a.toFixed(0)}, pieces: pieces.map(p => p.state)});
 window.__step = (secs, dt = 1 / 60) => { for (let i = 0; i < secs / dt; i++) advance(dt); show(); return window.__home(); }; // tests: run ahead without waiting
 window.__knock = (i, vx, vy) => knock(pieces[i], vx, vy);
+window.__bot = BOT;
 window.__point = (x, y) => { px = x; py = y; seen = true; }; // tests: where the pointer is
 if (location.hash === '#selftest') { // tools/test_home.py: throw every letter off at three frame rates, run ahead, report in the DOM
   for (let i = 0; i < 300; i++) advance(1 / 60);
