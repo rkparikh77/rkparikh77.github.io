@@ -20,7 +20,7 @@ const label = t => { const s = t.toLowerCase().replace(/[a-z0-9]+/g, w => NAMES[
 const bus = new EventTarget();
 window.SITE = {bus, CAT, catOf, TARGET, ready:null};
 
-window.SITE.ready = fetch('content.json').then(r => r.json()).then(C => {
+window.SITE.ready = fetch('/content.json').then(r => r.json()).then(C => {
  window.SITE.C = C;
  // resolve title words to project ids ('p' + id); timeline targets stay 'eN'
  for (const k in TARGET) if (TARGET[k][0] !== 'e') { const p = C.projects.find(p => p.title.includes(TARGET[k])); console.assert(p, 'skill target not found: ' + k); if (p) TARGET[k] = 'p' + p.id; }
@@ -91,7 +91,7 @@ window.SITE.ready = fetch('content.json').then(r => r.json()).then(C => {
  const cv = [...$('dream').querySelectorAll('canvas')], img = new Image(); let f = 0;
  const frame = () => { if (!img.complete) return; cv.forEach((c,i) => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, f*64, D[i][1]*64, 64, 64, 0, 0, 64, 64); }); };
  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
- img.onload = () => { if (still) f = 24; frame(); }; img.src = 'dreams.png';
+ img.onload = () => { if (still) f = 24; frame(); }; img.src = '/dreams.png';
  if (!still) setInterval(() => { if (!document.hidden && !document.documentElement.classList.contains('paused')) { f = (f+1) % 25; frame(); } }, 180);
 
  // Nav state

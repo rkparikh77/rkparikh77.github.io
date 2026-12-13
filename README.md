@@ -1,11 +1,13 @@
 # 🤖 RAHIL PARIKH // INTERACTIVE PORTFOLIO
 
-> **Site versions.** `master` serves the current site: a 3D robot tour (`index.html`, `stage.js`) with all content in `content.json`.
+> **Site versions.** `master` serves the current site in two pages. The home page (`index.html`, `home.js`) is the name and the links: throw the letters off and an ANYmal C, a Skydio X2 and two Franka Pandas put them back. The work page (`work/index.html`, `stage.js`) is the 3D robot tour with all content from `content.json`. Old links such as `/#systems` are sent on to `/work/#systems`.
+> The home page before this one (the tour at `/`) is on the **`tour-home`** branch.
+> Home page robots: `robots.js` loads the models in `models/`, baked from MuJoCo Menagerie by `tools/bake_robot.py` (licences beside them). To re-bake: `python3 tools/bake_robot.py <path>/franka_emika_panda/panda.xml panda 2.5`, `... anybotics_anymal_c/anymal_c.xml anymal 2`, `... skydio_x2/x2.xml x2 0.2`. The arms use damped-least-squares IK that checks itself on load (`__home().ik`, errors in mm); `__step(seconds)` and `__knock(i, vx, vy)` in the console run the scene ahead for tests. The robots are skipped under reduced motion, without WebGL, and in windows under 1000 × 640.
 > The previous site is kept whole on the **`legacy-site`** branch. To switch back, go to Settings → Pages and set the branch to `legacy-site` (folder `/`).
-> To edit content, change `content.json`; `tools/check-content.js` (paste into the browser console) checks every item renders and blocks claims the candidate profile rules out (old G1 numbers, the 19% lap time without "simulation", "GPT"), and `python3 tools/test_arm_mppi.py` tests the arm planner.
+> To edit content, change `content.json`; `tools/check-content.js` (paste into the browser console) checks every item renders and blocks claims the candidate profile rules out (old G1 numbers, the 19% lap time without "simulation", "GPT"), and `python3 tools/test_arm_mppi.py` tests the tour's arm planner (`arm.js`). Run the console check on `/work/`.
 > Featured projects: put the id in `CAT.featured` (content.js) and its "My part / Result / Limits" lines under `featured` in `content.json`. Every project id must sit in exactly one group of `CAT`. A project may also carry `links`, a list of `[label, url]` pairs (PyPI, a dataset) shown after the repository link.
-> `python3 tools/compress_anymal.py --check` confirms the gait recording is rounded without changing the replay. The share card `share.jpg` is a headless-Chrome capture of `/?share` at 1200×630.
-> Analytics are off until you create a GoatCounter site and put its count URL in `<meta name="goatcounter">` in `index.html`; project-card opens are then counted as events.
+> `python3 tools/compress_anymal.py --check` confirms the gait recording is rounded without changing the replay. The share card `share.jpg` is a headless-Chrome capture of `/work/?share` at 1200×630.
+> Analytics are off until you create a GoatCounter site and put its count URL in `<meta name="goatcounter">` in `work/index.html`; project-card opens are then counted as events.
 
 <div align="center">
 
@@ -114,7 +116,8 @@ This isn't just a portfolio—it's an **interactive experience** built to showca
 ```
 rkparikh77.github.io/
 │
-├── index.html                 # Main portfolio file
+├── index.html                 # Home page (name, links, robots)
+├── work/index.html            # Work page (robot tour and all content)
 ├── README.md                  # This file
 │
 └── Features/

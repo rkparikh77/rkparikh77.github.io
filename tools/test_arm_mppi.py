@@ -1,16 +1,14 @@
-# Runs the arm's MPPI planner from stage.js headless (node) and asserts it reaches sampled targets.
-# Usage: python3 test_arm_mppi.py
+# Runs the tour's arm planner (arm.js) headless in node and asserts it reaches sampled reachable targets:
+# within 3 cm (arm units) in 135 steps, and settling within 1.2 cm in 240.
+# Usage: python3 tools/test_arm_mppi.py
 import pathlib, subprocess, tempfile
-src = (pathlib.Path(__file__).parent.parent / 'stage.js').read_text()
-a, b = src.index('const fk = (q, out)'), src.index('console.assert(Math.abs(fk(')
-body = '\n'.join(l for l in src[a:b].split('\n') if not l.startswith(('const fan', 'fan.geometry.setAttribute', 'const best', 'best.geometry.setAttribute')))
-stub = """const LK=[.13,.11,.08].map(l=>l*3.6), LIM=[85,75,75].map(d=>d*Math.PI/180), TOP=.62;
-const mk=n=>({geometry:{attributes:{position:{array:new Float32Array(n),needsUpdate:false}}}});
-const fan=mk(48*13*6), best=mk(14*3), goal={position:{set(){}}}, joints=[{rotation:{}},{rotation:{}},{rotation:{}}];
-"""
+arm = (pathlib.Path(__file__).parent.parent / 'arm.js').read_text()
 check = """
-let ok=0; for (let g=0; g<100; g++){ newGoal(); let e; for(let i=0;i<135;i++){ e=mppi(); if(e<.03) break;} if(e<.03) ok++; }
-console.log('reached', ok, '/ 100'); if (ok < 85) process.exit(1);
+const reach = (tol, steps) => { let ok = 0; for (let g = 0; g < 100; g++) { const P = planner();
+  fk(LIM.map(l => (Math.random() * 2 - 1) * l * .8), P.G); let e; for (let i = 0; i < steps; i++) { e = P.step(); if (e < tol) break; } if (e < tol) ok++; } return ok; };
+const a = reach(.03, 135), b = reach(.012, 240);
+console.log('reached 3 cm in 135 steps:', a, '/ 100;  1.2 cm in 240 steps:', b, '/ 100');
+if (a < 85 || b < 85) process.exit(1);
 """
-with tempfile.NamedTemporaryFile('w', suffix='.mjs', delete=False) as f: f.write(stub + body + check)
+with tempfile.NamedTemporaryFile('w', suffix='.mjs', delete=False) as f: f.write(arm + check)
 r = subprocess.run(['node', f.name]); raise SystemExit(r.returncode)

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {LK, LIM, REACH, K, HZ, fk, planner} from '/arm.js';
 
 const $ = id => document.getElementById(id);
 const tour = document.querySelector('.tour'), caps = [...document.querySelectorAll('.cap')];
@@ -92,7 +93,7 @@ const ST = {Q: new THREE.Vector3(0, 0, 0), H: new THREE.Vector3(7, 0, -1.5), A: 
 // Quadruped: ANYmal-C replaying the recorded flat-terrain rollout (anymal.json).
 // Isaac frame (z up, x forward) sits in a group turned -90° about x, so world = (x, z, -y).
 // ===================================================================================
-const D = await fetch('anymal.json').then(r => r.json());
+const D = await fetch('/anymal.json').then(r => r.json());
 const N = D.pos.length / 3;
 const P = i => [D.pos[3 * i], D.pos[3 * i + 1], D.pos[3 * i + 2]];
 const J = (i, k) => D.q[12 * i + k], F = (i, k) => D.force[4 * i + k];
@@ -234,7 +235,7 @@ function humPose(t) {
 // MPPI runs here on its exact kinematics; the grey fan is its sampled rollouts.
 // ===================================================================================
 const ARM = new THREE.Group(); ARM.position.copy(ST.A); scene.add(ARM);
-const SC = 3.6, LK = [.13, .11, .08].map(l => l * SC), TOP = .62, LIM = [85, 75, 75].map(d => d * Math.PI / 180);
+const TOP = .62;
 { const ped = cyl(.16, TOP, graphite, 48); ped.position.y = TOP / 2; ARM.add(ped);
   const baseC = cyl(.09, .08, new THREE.MeshPhysicalMaterial({color: 0x8c8c99, roughness: .3, metalness: .6}), 32); baseC.position.y = TOP + .04; ARM.add(baseC); }
 const LC = [0x40bfff, 0xff8c33, 0x80ff80].map(c => new THREE.MeshPhysicalMaterial({color: c, roughness: .3, clearcoat: 1, clearcoatRoughness: .12}));
@@ -249,36 +250,17 @@ LK.forEach((len, i) => {
 const goal = new THREE.Group(); ARM.add(goal);
 goal.add(new THREE.Mesh(new THREE.SphereGeometry(.035, 18, 12), signal));
 { const r = new THREE.Mesh(new THREE.RingGeometry(.06, .072, 48), new THREE.MeshBasicMaterial({color: 0xff6a1a, transparent: true, opacity: .6})); r.rotation.x = -Math.PI / 2; r.position.y = -.09; goal.add(r); }
-const fk = (q, out) => { let a = 0, x = 0, z = 0; for (let i = 0; i < 3; i++) { a += q[i]; x += LK[i] * Math.cos(a); z -= LK[i] * Math.sin(a); } out[0] = x; out[1] = z; return out; };
-const K = 48, HZ = 14, DTc = .06, SIG = .9, LAM = .05, UMAX = 2.5;
-const q = [.4, -.8, .6], U = Array.from({length: HZ}, () => [0, 0, 0]);
-const eps = new Float32Array(K * HZ * 3), cost = new Float32Array(K), tips = new Float32Array(K * HZ * 2);
+const MP = planner(), q = MP.q, G = MP.G;
 const fan = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: 0xb4b4bc, transparent: true, opacity: .45}));
 fan.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(K * (HZ - 1) * 6), 3)); fan.frustumCulled = false; ARM.add(fan);
 const best = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: 0xff6a1a}));
 best.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(HZ * 3), 3)); best.frustumCulled = false; ARM.add(best);
-const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
-let G = [0, 0], goalT = 0;
+let goalT = 0;
 const newGoal = () => { // sample a reachable pose, so every target can be hit inside the joint limits
-  G = fk(LIM.map(l => (Math.random() * 2 - 1) * l * .8), [0, 0]); goal.position.set(G[0], TOP + .1, G[1]); goalT = 0; };
+  fk(LIM.map(l => (Math.random() * 2 - 1) * l * .8), G); goal.position.set(G[0], TOP + .1, G[1]); goalT = 0; };
 newGoal();
-function mppi() {
-  const qs = [0, 0, 0], tp = [0, 0];
-  let cmin = Infinity;
-  for (let k = 0; k < K; k++) {
-    qs[0] = q[0]; qs[1] = q[1]; qs[2] = q[2]; let c = 0;
-    for (let h = 0; h < HZ; h++) for (let i = 0; i < 3; i++) {
-      const e = eps[(k * HZ + h) * 3 + i] = SIG * gauss(), u = U[h][i] + e;
-      const nq = qs[i] + u * DTc; qs[i] = Math.max(-LIM[i], Math.min(LIM[i], nq)); c += 4 * Math.abs(nq - qs[i]); // pushing into a joint limit costs
-      if (i === 2) { fk(qs, tp); tips[(k * HZ + h) * 2] = tp[0]; tips[(k * HZ + h) * 2 + 1] = tp[1];
-        const dx = tp[0] - G[0], dz = tp[1] - G[1]; c += (dx * dx + dz * dz) * (h === HZ - 1 ? 8 : 1) + .002 * (U[h][0] ** 2 + U[h][1] ** 2 + U[h][2] ** 2); }
-    }
-    cost[k] = c; cmin = Math.min(cmin, c);
-  }
-  let wsum = 0, kb = 0; for (let k = 0; k < K; k++) { cost[k] = Math.exp(-(cost[k] - cmin) / LAM); wsum += cost[k]; if (cost[k] === 1) kb = k; }
-  for (let h = 0; h < HZ; h++) for (let i = 0; i < 3; i++) { let a = 0; for (let k = 0; k < K; k++) a += cost[k] * eps[(k * HZ + h) * 3 + i]; U[h][i] = Math.max(-UMAX, Math.min(UMAX, U[h][i] + a / wsum)); }
-  for (let i = 0; i < 3; i++) q[i] = Math.max(-LIM[i], Math.min(LIM[i], q[i] + U[0][i] * DTc));
-  U.push(U.shift().fill(0));
+function mppi() { // one planner step, then draw its sampled rollouts (grey) and the chosen one (orange)
+  const err = MP.step(), tips = MP.tips, kb = MP.kb;
   const fa = fan.geometry.attributes.position.array, y = TOP + .1; let o = 0;
   for (let k = 0; k < K; k++) for (let h = 0; h < HZ - 1; h++) { const a = (k * HZ + h) * 2, b = a + 2;
     fa[o++] = tips[a]; fa[o++] = y; fa[o++] = tips[a + 1]; fa[o++] = tips[b]; fa[o++] = y; fa[o++] = tips[b + 1]; }
@@ -286,12 +268,10 @@ function mppi() {
   const ba = best.geometry.attributes.position.array; for (let h = 0; h < HZ; h++) { ba[h * 3] = tips[(kb * HZ + h) * 2]; ba[h * 3 + 1] = y + .002; ba[h * 3 + 2] = tips[(kb * HZ + h) * 2 + 1]; }
   best.geometry.attributes.position.needsUpdate = true;
   joints.forEach((j, i) => j.rotation.y = q[i]);
-  fk(q, tp); return Math.hypot(tp[0] - G[0], tp[1] - G[1]);
+  return err;
 }
-console.assert(Math.abs(fk([0, 0, 0], [0, 0])[0] - (LK[0] + LK[1] + LK[2])) < 1e-9, 'arm FK: straight arm must reach the summed link length');
 // Click or drag on the floor at the arm stop to place the target; auto targets pause for 6 s after.
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(TOP + .1)), hit = new THREE.Vector3();
-const REACH = LK[0] + LK[1] + LK[2];
 const placeGoal = e => {
   if (Math.round(s) !== 3 || !caps[3].classList.contains('on')) return false;
   const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
@@ -299,7 +279,7 @@ const placeGoal = e => {
   if (!ray.ray.intersectPlane(plane, hit)) return false;
   ARM.worldToLocal(hit);
   const d = Math.hypot(hit.x, hit.z), c = Math.min(.95 * REACH, Math.max(.25 * REACH, d)) / (d || 1);
-  G = [hit.x * c, hit.z * c]; goal.position.set(G[0], TOP + .1, G[1]); goalT = -6;
+  G[0] = hit.x * c; G[1] = hit.z * c; goal.position.set(G[0], TOP + .1, G[1]); goalT = -6;
   if (reduce) for (let i = 0; i < 150; i++) mppi(); // reduced motion: jump to the settled pose, no animation
   return true;
 };

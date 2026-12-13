@@ -1,4 +1,4 @@
-// Content parity self-check. Paste into the browser console on the new page (or run via a browser tool).
+// Content parity self-check. Paste into the browser console on /work/ (or run via a browser tool).
 // Asserts every item of content.json (extracted from the old index.html) is present, plus the static copy and links.
 (async () => {
   await window.SITE.ready; const C = window.SITE.C;
