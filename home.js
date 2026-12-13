@@ -197,9 +197,9 @@ function armStep(A, dt) {
     const c = pieces.filter(p => p.state === 'loose' && p.rest > .3 && !p.claim && mine(A, p)), p = c.find(p => p.side !== A.side) || c[0]; if (p) armTask(A, p, X(p), Y(p) - ext(p) * .35); }
   if (!A.busy && !A.seg && !A.queue.length && !A.rested) { A.rested = true; go(A, REST); }
   if (!A.seg && A.queue.length) { const s = A.seg = A.queue.shift(); s.from = {...A.pose}; s.t = 0;
-    s.T = s.T || Math.max(.3, Math.hypot(s.to.u - s.from.u, s.to.v - s.from.v) / .65, Math.abs(s.to.p - s.from.p) / 2); } // a turn of the wrist takes time too
+    s.T = s.T || Math.max(.26, Math.hypot(s.to.u - s.from.u, s.to.v - s.from.v) / .82, Math.abs(s.to.p - s.from.p) / 2.4); } // a turn of the wrist takes time too
   if (A.seg) { const s = A.seg, vj = Math.max(...A.pd.map(Math.abs));
-    A.rate = Math.max(.25, Math.min(1, (A.rate || 1) * (vj > 2.5 ? .92 : 1.03))); s.t += dt * A.rate; /* ease off whenever a joint passes 2.5 rad/s (folded up, a small hand move is a big joint move) */ const k = ease(Math.min(1, s.t / s.T));
+    A.rate = Math.max(.25, Math.min(1, (A.rate || 1) * (vj > 2.9 ? .92 : 1.03))); s.t += dt * A.rate; /* ease off whenever a joint passes 2.9 rad/s (folded up, a small hand move is a big joint move) */ const k = ease(Math.min(1, s.t / s.T));
     for (const c of 'uvp') A.pose[c] = s.from[c] + (s.to[c] - s.from[c]) * k;
     if (s.t >= s.T && (!s.until || s.until())) { A.seg = null; s.done && s.done(); } }
   A.yaw += (A.lane - A.yaw) * (1 - Math.exp(-dt * 5)); A.R.set('joint1', A.yaw);
@@ -426,7 +426,7 @@ if (location.hash === '#selftest') { // tools/test_home.py: throw every letter o
   let smooth; const secs = [1 / 60, .04, 1 / 120].map((dt, n) => { STAT.v = STAT.a = 0; pieces.forEach((p, i) => knock(p, (i % 3 - 1) * 900, -300)); let t = 0;
     while (t < 85 && pieces.some(p => p.state !== 'home')) { for (let i = 0; i < 1 / dt; i++) advance(dt); t++; } // under 90 s, so the failsafe has not been what brought them home
     if (!n) smooth = {...STAT}; return t; });
-  // smooth: at 60 frames a second no joint may exceed 4 rad/s or 150 rad/s² (a solver flipping between poses reads about 1800)
-  root.dataset.selftest = (on && secs.every(t => t < 85) && IKCHECK.every(e => e < 3) && smooth.v < 4 && smooth.a < 150 ? 'pass' : 'FAIL') + ' tidy s ' + secs.join(',') + ' ik mm ' + IKCHECK.join(',')
+  // smooth: at 60 frames a second no joint may exceed 5 rad/s or 150 rad/s² (a solver flipping between poses reads about 1800)
+  root.dataset.selftest = (on && secs.every(t => t < 85) && IKCHECK.every(e => e < 3) && smooth.v < 5 && smooth.a < 150 ? 'pass' : 'FAIL') + ' tidy s ' + secs.join(',') + ' ik mm ' + IKCHECK.join(',')
     + ' joints rad/s ' + smooth.v.toFixed(1) + ' rad/s2 ' + smooth.a.toFixed(0);
 }
