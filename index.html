@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rahil Parikh · Robotics</title>
-<meta name="description" content="Rahil Parikh, M.S.E. Robotics at Penn GRASP, seeking a Summer 2027 robotics internship (May to August 2027): legged locomotion, contact-implicit MPC, robot learning and learned world models.">
+<meta name="description" content="Rahil Parikh, M.S.E. Robotics at Penn GRASP, seeking a Summer 2027 robotics internship (May to August 2027): world models, robot learning for manipulation, legged locomotion and MPC.">
 <link rel="canonical" href="https://rkparikh77.github.io/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -30,12 +30,16 @@ if (/^#(top|main|performance|figures|systems|skills|timeline|recognition|sketch|
 body{margin:0;min-height:100svh;background:#141417 radial-gradient(110% 85% at 50% 46%,#1e1e23 0%,#141417 60%,#0e0e10 100%) fixed;color:var(--ink);
  font:17px/1.47 var(--sans);letter-spacing:-.022em;-webkit-font-smoothing:antialiased}
 html.arms,html.arms body{overflow:hidden;height:100%}
+.role,.seek{text-wrap:balance}
 main{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px}
 h1{margin:0;font-size:clamp(46px,8.4vw,118px);font-weight:700;letter-spacing:-.04em;line-height:1.05;user-select:none;-webkit-user-select:none}
 h1 .w{display:inline-block;white-space:nowrap}
 h1 .p{display:inline-block;will-change:transform;transition:text-shadow .2s}
 h1 .p.up{text-shadow:0 14px 18px rgba(0,0,0,.55)}
+.eyebrow{margin:0 0 10px;color:var(--ink2);font-size:clamp(14px,1.25vw,17px);font-weight:600;letter-spacing:0}
+.seek{margin:8px 0 0;font-size:clamp(15px,1.3vw,17px);font-weight:600}
 .role{margin:20px 0 0;color:var(--ink2);font-size:clamp(16px,1.45vw,19px);max-width:min(34em,42vw)}
+html.arms .role,html.arms .seek,html.arms nav{max-width:min(34em,36vw)} /* the resting hands stand either side of this column */
 html:not(.arms) .role{max-width:34em}
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;margin-top:18px}
 nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);text-decoration:none;
@@ -53,8 +57,10 @@ nav a.cv{color:var(--blue)}
 </head>
 <body>
 <main>
+ <p class="eyebrow">Penn GRASP · xLAB · ModLab</p>
  <h1 aria-label="Rahil Parikh"><span class="w" aria-hidden="true"><span class="p">R</span><span class="p">a</span><span class="p">h</span><span class="p">i</span><span class="p">l</span></span> <span class="w" aria-hidden="true"><span class="p">P</span><span class="p">a</span><span class="p">r</span><span class="p">i</span><span class="p">k</span><span class="p">h</span></span></h1>
- <p class="role">M.S.E. Robotics at Penn GRASP. Seeking a Summer 2027 robotics internship (May – Aug 2027).</p>
+ <p class="role">M.S.E. Robotics @ Penn GRASP · Robotics Researcher, xLAB &amp; ModLab<br>World models · Robot learning for manipulation · Legged locomotion · MPC</p>
+ <p class="seek">Seeking a Summer 2027 robotics internship (May – Aug 2027).</p>
  <nav aria-label="Work and profiles">
   <a href="/work/">Work</a>
   <a href="/work/#systems">Projects</a>

@@ -10,7 +10,7 @@
   C.certs.forEach(c => { chk(c.title, 'cert'); chk(c.issuer, 'issuer'); chk(c.desc, 'desc'); });
   C.skills.forEach(s => { chk(s.name, 'skill'); chk(s.level, 'level'); });
   C.metrics.forEach(([v, l]) => { chk(v, 'metric'); chk(l, 'metric'); });
-  ['M.S.E. Robotics @ Penn GRASP | Robotics Researcher, xLAB & ModLab | Controls, Robot Learning & ML Systems', 'Building autonomous systems for tomorrow',
+  ['M.S.E. Robotics @ Penn GRASP | Robotics Researcher, xLAB & ModLab | World Models, Robot Learning for Manipulation, Legged Locomotion & MPC', 'Building autonomous systems for tomorrow',
    'Ready to collaborate on next-generation robotics & AI systems', 'Leave a message, draw a doodle', 'Brush size', 'Erase', 'Clear'].forEach(s => chk(s, 'static'));
   ['mailto:rahilpar@engineering.upenn.edu', 'https://www.linkedin.com/in/rahilp7/', 'https://github.com/rkparikh77', 'https://rkparikh77.github.io/resume.pdf'].forEach(link);
   // Claims guard: wording the candidate profile rules out (old benchmark numbers, hardware implications, 'GPT').
