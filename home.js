@@ -32,20 +32,42 @@ const [mkPanda, mkT1, WALK] = await Promise.all([loadRobot('panda', paint), load
 // ---------- the room (drawn behind the text by its own renderer) ----------
 const back = new THREE.WebGLRenderer({canvas: document.getElementById('world'), antialias: true});
 back.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-const world = new THREE.Scene(), land = new THREE.Group(), FOG = 0x17171d; world.add(land); // land: origin on the floor under the middle of the page
-world.background = new THREE.Color(FOG); world.fog = new THREE.Fog(FOG, 5, 34);
+const world = new THREE.Scene(), land = new THREE.Group(), FOG = 0x15121a; world.add(land); // land: origin on the floor under the middle of the page
+world.background = new THREE.Color(FOG); world.fog = new THREE.Fog(FOG, 6, 40);
 world.add(new THREE.HemisphereLight(0xc4d2ff, 0x16161c, 2.6)); { const l = new THREE.DirectionalLight(0xffffff, 1.4); l.position.set(-3, 6, 4); world.add(l); }
 const blobs = [];
 {
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({color: 0x30303a, roughness: .55, metalness: .2}));
-  floor.position.z = -30; land.add(floor);
-  const grid = new THREE.GridHelper(90, 180, 0x7a7a90, 0x4a4a59); grid.position.set(0, .003, -30); land.add(grid); // half-metre squares
-  const col = new THREE.MeshStandardMaterial({color: 0x4a4a58, roughness: .7}), bar = new THREE.MeshBasicMaterial({color: 0xaec4ff});
-  for (const z of [-2.5, -7, -11.5, -16, -20.5]) for (const sx of [-1, 1]) {
-    const c = new THREE.Mesh(new THREE.BoxGeometry(.45, 7, .45), col); c.position.set(sx * 3.1, 3.5, z); land.add(c);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(.08, .04, 2.6), bar); b.position.set(sx * 1.5, 4.6, z); land.add(b); // ceiling lights
-  }
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(240, 6), new THREE.MeshBasicMaterial({color: 0x1b2033, fog: false})); glow.position.set(0, 3, -46); land.add(glow); // a lit far wall, so the floor has a horizon
+  // A Penn robotics hall: red brick, tall arched windows at dusk, banners and floor lines in Penn blue and red.
+  // Everything is drawn here (canvas textures); no university marks are used.
+  const BLUE = 0x011f5b, RED = 0x990000, tex = (w, h, draw, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
+  const WZ = -14; // the back wall
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({color: 0x34343c, roughness: .45, metalness: .25}));
+  floor.position.z = -17; land.add(floor);
+  const grid = new THREE.GridHelper(60, 120, 0x6c6c80, 0x45454f); grid.position.set(0, .003, -17); land.add(grid); // half-metre squares
+  for (const sx of [-1, 1]) [[RED, 2.05], [BLUE, 2.2]].forEach(([c, x]) => { // lane lines running back to the wall
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(.07, 15).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: c})); l.position.set(sx * x, .005, -7); land.add(l); });
+  const brick = tex(256, 256, (g, w, h) => { g.fillStyle = '#2a1512'; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 16; r++) for (let c = -1; c < 7; c++) { const v = 78 + Math.random() * 44; g.fillStyle = `rgb(${v + 30},${v * .42},${v * .34})`; g.fillRect(c * 40 + (r % 2) * 20 + 1.5, r * 16 + 1.5, 37, 13); } }, 30, 12);
+  const wallM = new THREE.MeshStandardMaterial({map: brick, roughness: .9});
+  const bw = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), wallM); bw.position.set(0, 7, WZ); land.add(bw);
+  for (const sx of [-1, 1]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), wallM); sw.position.set(sx * 9, 7, WZ + 10); sw.rotation.y = -sx * Math.PI / 2; land.add(sw); } // side walls
+  // arched windows: a unit-wide arch, 2.5 tall; stone surround behind the glass
+  const arch = new THREE.Shape(); arch.moveTo(0, 0); arch.lineTo(1, 0); arch.lineTo(1, 2); arch.absarc(.5, 2, .5, 0, Math.PI); arch.lineTo(0, 0);
+  const archG = new THREE.ShapeGeometry(arch, 24), stone = new THREE.MeshStandardMaterial({color: 0xa59a86, roughness: .85});
+  const glass = new THREE.MeshBasicMaterial({map: tex(128, 320, (g, w, h) => { const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#1d2c5e'); d.addColorStop(.55, '#55528a'); d.addColorStop(1, '#e3a071'); g.fillStyle = d; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#17120f'; g.lineWidth = 5; for (let x = 0; x <= w; x += w / 3) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += h / 6) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }, 1, 1 / 2.5)});
+  for (const x of [-6.2, -4.75, -2.3, 2.3, 4.75, 6.2]) { // none behind the name, so the text keeps a dark ground
+    const f = new THREE.Mesh(archG, stone); f.scale.setScalar(1.02); f.position.set(x - .51, .84, WZ + .02); land.add(f);
+    const w = new THREE.Mesh(archG, glass); w.scale.setScalar(.88); w.position.set(x - .44, .98, WZ + .04); land.add(w); }
+  const banner = (x, c, word) => { const b = new THREE.Mesh(new THREE.PlaneGeometry(.4, 1.35), new THREE.MeshBasicMaterial({map: tex(128, 432, (g, w, h) => { g.fillStyle = '#' + c.toString(16).padStart(6, '0'); g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f4f1ea'; g.font = '700 58px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2); g.fillText(word, 0, 4); })})); b.position.set(x, 2.7, WZ + .06); land.add(b); };
+  banner(-1.25, BLUE, 'PENN'); banner(1.25, RED, 'GRASP'); // either side of the name, above it
+  const col = new THREE.MeshStandardMaterial({color: 0x39435c, roughness: .6, metalness: .3}), bar = new THREE.MeshBasicMaterial({color: 0xffe6c4});
+  for (const z of [-2.5, -6.5, -10.5]) { for (const sx of [-1, 1]) {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(.3, 9, .3), col); c.position.set(sx * 4.7, 4.5, z); land.add(c);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(.1, .05, 2.2), bar); b.position.set(sx * 1.6, 5.2, z); land.add(b); } // ceiling lights
+    const t = new THREE.Mesh(new THREE.BoxGeometry(9.7, .3, .3), col); t.position.set(0, 6, z); land.add(t); } // roof beams
   // soft contact shadows under the arms' bases and the humanoid
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
@@ -316,9 +338,9 @@ function measure() {
   ARMS.forEach((A, i) => blobs[i].position.set(A.holder.position.x, FLOOR / K + .006, -.02));
   // the humanoid: as tall as the gap under the links allows (it stands a little way back, so perspective shrinks it)
   const nav = document.querySelector('nav').getBoundingClientRect(), sb = EYE.d / (EYE.d - BZ), un = (x, up, z) => { const c = (EYE.d - z) / EYE.d; return [EYE.x + (x / K - EYE.x) * c, EYE.y + (up / K - EYE.y) * c]; }; // page px → world, at depth z
-  SH = clamp((H - FLOOR - nav.bottom) * .97 / (K * BOT.top1 * sb), .18, .3); BOT.R.root.scale.setScalar(SH);
+  SH = clamp((H - FLOOR - nav.bottom) * .9 / (K * BOT.top1 * sb), .18, .3); BOT.R.root.scale.setScalar(SH);
   desk.scale.set(-SH, SH, SH); desk.position.set(un(Math.min(nav.right + 70, W * .74), 0, -.8)[0], FLOOR / K, -.8); // mirrored: the stool just right of the links, the desk under them
-  { const [x, y] = un(W * .8, H * .8, -3), w = W * .27 / K * (EYE.d + 3) / EYE.d; wall.position.set(x, y, -3); wall.scale.setScalar(w); }
+  { const [x, y] = un(W * .845, H * .8, -3), w = W * .245 / K * (EYE.d + 3) / EYE.d; wall.position.set(x, y, -3); wall.scale.setScalar(w); }
   Object.assign(BOT, {x: W * .5, z: BZ, mode: 'roam', sit: 0, cheer: 0, moving: false}); GO = false; STAT.v = STAT.a = 0;
   term.lines = ['# sweep the pointer fast', '# across the name', '$ ']; term.dirty = true;
 }
