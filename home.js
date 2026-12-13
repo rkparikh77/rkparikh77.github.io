@@ -1,6 +1,7 @@
 // Home: the name, and where to go from here. Sweep the pointer fast across the name, or click a letter, and it
 // flies off, falls and comes to rest on the bottom edge of the window. Then the robots put the name back:
-//   a small ANYmal C reports "Fallen objects detected", walks round and collects every letter on its back, then
+//   each Franka Panda picks its own letters straight off the floor where it can reach them; meanwhile a small ANYmal C
+//   reports "Fallen objects detected", collects the letters the arms cannot reach on its back, then
 //   stands between the two Franka Pandas, which each lift their half of the letters off and set them back in place.
 // The page is the wall behind them: the camera is straight-on and orthographic, so one metre is K pixels and a
 // robot's hand lines up with the page's own (DOM) letters. All models are real ones baked from MuJoCo Menagerie
@@ -71,7 +72,7 @@ function ik(A, T, iters = 3) {
   return fk(A, f0);
 }
 // self-check: from the rest pose the solver must put the hand on points across the working area (3 mm)
-const IKCHECK = [[.45, .06, -1.57], [.58, .3, -1.57], [.4, .45, -1.57], [.62, .62, -1.57], [.74, .6, -1.2]].map(([u, v, p]) => {
+const IKCHECK = [[.45, .06, -1.57], [.66, .05, -1.37], [.58, .3, -1.57], [.4, .45, -1.57], [.62, .62, -1.57], [.74, .6, -1.2]].map(([u, v, p]) => {
   const A = ARMS[0]; A.q = [-.2, -2.3, 2.2]; const f = ik(A, {u, v, p}, 60); return +(Math.hypot(f.u - u, f.v - v) * 1000).toFixed(2); });
 console.assert(IKCHECK.every(e => e < 3), 'Panda IK self-check failed (mm):', IKCHECK);
 ARMS.forEach(A => { A.q = [-.2, -2.3, 2.2]; ik(A, REST, 60); });
@@ -84,6 +85,8 @@ const tcpPage = A => { A.tcp.getWorldPosition(v1); return [v1.x * K, H - v1.y * 
 const lean = (u, v) => -Math.PI / 2 + Math.max(0, Math.min(1.1, (Math.hypot(u, v + .21 - .333) - .62) * 5));
 const go = (A, to, done, T) => A.queue.push({to: to === REST ? REST : {u: to.u, v: to.v, p: lean(to.u, to.v)}, done, T});
 
+// floor an arm can pick its own letters from; the ANYmal fetches the rest (wrong half of the floor, or too close to a base)
+const inZone = p => { const A = ARMS[p.side < 0 ? 0 : 1], {u} = armUV(A, X(p), Y(p)); return u > .3 && u < .66; };
 function armTask(A, p, gx, gy) { // pick the letter at page point (gx, gy), set it back at its home
   A.busy = true; A.rested = false; A.piece = p; p.claim = A;
   const g = armUV(A, gx, gy), hgy = p.hy - p.h * .22, h = armUV(A, p.hx, hgy), D = -Math.PI / 2;
@@ -99,12 +102,15 @@ function armTask(A, p, gx, gy) { // pick the letter at page point (gx, gy), set 
 }
 const STAT = {v: 0, a: 0}; // fastest joint speed (rad/s) and acceleration (rad/s²) seen: the self-test's measure of smooth motion
 function armStep(A, dt) {
+  if (!A.busy && now - lastMess > .4) { // my letters lying within reach: straight off the floor, while the ANYmal fetches the others
+    const p = pieces.find(p => p.side === A.side && p.state === 'loose' && p.rest > .3 && !p.claim && inZone(p)); if (p) armTask(A, p, X(p), Y(p) - ext(p) * .35); }
   if (!A.busy && DOG.state === 'wait' && DOG.t > .2) { // the ANYmal is parked between us: take my letters off its back, one at a time
     const p = DOG.load.find(p => p && p.side === A.side && p.state === 'riding' && !p.claim); if (p) armTask(A, p, X(p), Y(p) - p.h * .1); }
   if (!A.busy && !A.seg && !A.queue.length && !A.rested) { A.rested = true; go(A, REST); }
   if (!A.seg && A.queue.length) { const s = A.seg = A.queue.shift(); s.from = {...A.pose}; s.t = 0;
-    s.T = s.T || Math.max(.3, Math.hypot(s.to.u - s.from.u, s.to.v - s.from.v) / .65); }
-  if (A.seg) { const s = A.seg; s.t += dt; const k = ease(Math.min(1, s.t / s.T));
+    s.T = s.T || Math.max(.3, Math.hypot(s.to.u - s.from.u, s.to.v - s.from.v) / .65, Math.abs(s.to.p - s.from.p) / 2); } // a turn of the wrist takes time too
+  if (A.seg) { const s = A.seg, vj = Math.max(...A.pd.map(Math.abs));
+    A.rate = Math.max(.25, Math.min(1, (A.rate || 1) * (vj > 3 ? .93 : 1.03))); s.t += dt * A.rate; /* ease off whenever a joint nears 3 rad/s (folded up, a small hand move is a big joint move) */ const k = ease(Math.min(1, s.t / s.T));
     for (const c of 'uvp') A.pose[c] = s.from[c] + (s.to[c] - s.from[c]) * k;
     if (s.t >= s.T) { A.seg = null; s.done && s.done(); } }
   ik(A, A.pose);
@@ -140,9 +146,9 @@ const DOGV = .95; // m/s on the page
 function dogStep(D, dt) {
   D.t += dt; let tx = W * .5, msg = '';
   D.load = D.load.map(p => p && p.state === 'riding' ? p : null);                 // slots stay put, so a letter does not shift under a reaching hand
-  const loose = pieces.filter(p => p.state === 'loose'), riding = D.load.filter(Boolean), handing = ARMS.some(A => A.piece && A.piece.state === 'riding');
+  const loose = pieces.filter(p => p.state === 'loose' && !p.claim && !(p.rest > .3 && inZone(p))), riding = D.load.filter(Boolean), handing = ARMS.some(A => A.piece && A.piece.state === 'riding');
   if (D.state === 'load') { tx = D.x; msg = 'Fallen objects detected'; if (D.t > .3) D.state = 'go'; }
-  else if (loose.length && !handing) { // collect everything first
+  else if (loose.length && !handing) { // collect everything the arms cannot reach first
     D.state = 'go'; tx = D.x; msg = 'Fallen objects detected';
     const c = loose.filter(p => p.rest > .3);
     if (c.length && now - lastMess > .4) { const p = c.reduce((b, p) => Math.abs(X(p) - D.x) < Math.abs(X(b) - D.x) ? p : b); tx = X(p);
@@ -150,7 +156,7 @@ function dogStep(D, dt) {
   } else if (riding.length) { // then to the middle, where both arms can reach its back
     msg = 'Handing off to the arms';
     if (Math.abs(tx - D.x) >= 3) D.state = 'carry'; else if (D.state !== 'wait') { D.state = 'wait'; D.t = 0; }
-  } else D.state = 'idle';
+  } else { D.state = 'idle'; if (pieces.some(p => p.state === 'loose')) msg = 'Fallen objects detected'; }
   const dx = tx - D.x, v = Math.sign(dx) * Math.min(DOGV * K, Math.abs(dx) * 4), moving = Math.abs(dx) > 2;
   D.x += v * dt; if (moving) D.dir = Math.sign(dx);
   D.walk += ((moving ? 1 : 0) - D.walk) * (1 - Math.exp(-dt * 7));
