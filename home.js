@@ -1,7 +1,7 @@
 // Home: the name, and where to go from here. Sweep the pointer fast across the name, or click a letter, and it
 // flies off, falls and comes to rest on the bottom edge of the window. Then the robots put the name back:
 //   a small ANYmal C reports "Fallen objects detected", walks round and collects every letter on its back, then
-//   parks by each Franka Panda in turn, which lifts its half of the letters off and sets them back in place.
+//   stands between the two Franka Pandas, which each lift their half of the letters off and set them back in place.
 // The page is the wall behind them: the camera is straight-on and orthographic, so one metre is K pixels and a
 // robot's hand lines up with the page's own (DOM) letters. All models are real ones baked from MuJoCo Menagerie
 // (robots.js). The ANYmal's gait is the recorded Isaac Lab rollout the work page also replays (anymal.json).
@@ -99,11 +99,11 @@ function armTask(A, p, gx, gy) { // pick the letter at page point (gx, gy), set 
 }
 const STAT = {v: 0, a: 0}; // fastest joint speed (rad/s) and acceleration (rad/s²) seen: the self-test's measure of smooth motion
 function armStep(A, dt) {
-  if (!A.busy && DOG.state === 'wait' && DOG.side === A.side && DOG.t > .3) { // the ANYmal is parked beside me: take my letters off its back, one at a time
+  if (!A.busy && DOG.state === 'wait' && DOG.t > .2) { // the ANYmal is parked between us: take my letters off its back, one at a time
     const p = DOG.load.find(p => p && p.side === A.side && p.state === 'riding' && !p.claim); if (p) armTask(A, p, X(p), Y(p) - p.h * .1); }
   if (!A.busy && !A.seg && !A.queue.length && !A.rested) { A.rested = true; go(A, REST); }
   if (!A.seg && A.queue.length) { const s = A.seg = A.queue.shift(); s.from = {...A.pose}; s.t = 0;
-    s.T = s.T || Math.max(.4, Math.hypot(s.to.u - s.from.u, s.to.v - s.from.v) / .55); }
+    s.T = s.T || Math.max(.3, Math.hypot(s.to.u - s.from.u, s.to.v - s.from.v) / .65); }
   if (A.seg) { const s = A.seg; s.t += dt; const k = ease(Math.min(1, s.t / s.T));
     for (const c of 'uvp') A.pose[c] = s.from[c] + (s.to[c] - s.from[c]) * k;
     if (s.t >= s.T) { A.seg = null; s.done && s.done(); } }
@@ -114,7 +114,7 @@ function armStep(A, dt) {
 
 // ===================================================================================
 // ANYmal C: walks along the floor replaying the recorded rollout's joints; standing, it eases to the rollout's
-// mean pose. It collects every fallen letter on its back first, then parks by each arm in turn for the hand-off.
+// mean pose. It collects every fallen letter on its back first, then stands in the middle while both arms lift them off.
 // ===================================================================================
 const SQ = .26, N = GAIT.pos.length / 3, LEGS = ['LF', 'LH', 'RF', 'RH']; // drawn at 26 %: a small helper under the name
 const qMean = Array.from({length: 12}, (_, k) => { let s = 0; for (let i = 0; i < N; i++) s += GAIT.q[12 * i + k]; return s / N; });
@@ -136,20 +136,19 @@ function dogPose(D) {
   dogPose(DOG); DOG.holder.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(DOG.holder);
   DOG.lift = -b.min.y; DOG.back = (zMean + .13) * SQ + DOG.lift;
 }
-const DOGV = .6;  // m/s on the page
+const DOGV = .95; // m/s on the page
 function dogStep(D, dt) {
   D.t += dt; let tx = W * .5, msg = '';
   D.load = D.load.map(p => p && p.state === 'riding' ? p : null);                 // slots stay put, so a letter does not shift under a reaching hand
   const loose = pieces.filter(p => p.state === 'loose'), riding = D.load.filter(Boolean), handing = ARMS.some(A => A.piece && A.piece.state === 'riding');
-  if (D.state === 'load') { tx = D.x; msg = 'Fallen objects detected'; if (D.t > .5) D.state = 'go'; }
+  if (D.state === 'load') { tx = D.x; msg = 'Fallen objects detected'; if (D.t > .3) D.state = 'go'; }
   else if (loose.length && !handing) { // collect everything first
     D.state = 'go'; tx = D.x; msg = 'Fallen objects detected';
     const c = loose.filter(p => p.rest > .3);
-    if (c.length && now - lastMess > .6) { const p = c.reduce((b, p) => Math.abs(X(p) - D.x) < Math.abs(X(b) - D.x) ? p : b); tx = X(p);
-      if (Math.abs(tx - D.x) < 3) { let n = 0; while (D.load[n]) n++; D.load[n] = p; p.slot = n; p.rt = 0; p.state = 'riding'; D.state = 'load'; D.t = 0; } }
-  } else if (riding.length) { // then to each arm in turn
-    if (!riding.some(p => p.side === D.side)) D.side = riding[0].side;
-    const A = ARMS[D.side < 0 ? 0 : 1]; tx = (A.holder.position.x - A.side * .45) * K; msg = 'Handing off to the arms';
+    if (c.length && now - lastMess > .4) { const p = c.reduce((b, p) => Math.abs(X(p) - D.x) < Math.abs(X(b) - D.x) ? p : b); tx = X(p);
+      if (Math.abs(tx - D.x) < 3) { let n = 0; while (D.load[n] || (n % 6 < 3) !== (p.side < 0)) n++; /* each arm's letters on its own half of the back */ D.load[n] = p; p.slot = n; p.rt = 0; p.state = 'riding'; D.state = 'load'; D.t = 0; } }
+  } else if (riding.length) { // then to the middle, where both arms can reach its back
+    msg = 'Handing off to the arms';
     if (Math.abs(tx - D.x) >= 3) D.state = 'carry'; else if (D.state !== 'wait') { D.state = 'wait'; D.t = 0; }
   } else D.state = 'idle';
   const dx = tx - D.x, v = Math.sign(dx) * Math.min(DOGV * K, Math.abs(dx) * 4), moving = Math.abs(dx) > 2;
@@ -187,7 +186,7 @@ function fall(p, dt) {
 function carry(p, dt) { // a letter that something is holding follows it and turns upright
   const k = 1 - Math.exp(-dt * 20); let cx, cy;
   if (p.state === 'riding') { p.rt += dt; // at half size, in rows of six along its back; it hops on
-    cx = DOG.x + (p.slot % 6 - 2.5) * .13 * SQ * K; cy = H - FLOOR - DOG.back * K - p.h * .2 - (p.slot / 6 | 0) * p.h * .28 - Math.sin(Math.min(1, p.rt / .5) * Math.PI) * 40; }
+    cx = DOG.x + (p.slot % 6 - 2.5) * .13 * SQ * K; cy = H - FLOOR - DOG.back * K - p.h * .2 - (p.slot / 6 | 0) * p.h * .28 - Math.sin(Math.min(1, p.rt / .3) * Math.PI) * 40; }
   else { const t = tcpPage(p.holder), o = p.holder.off, kk = 1 - Math.exp(-dt * 6); o[0] -= o[0] * kk; o[1] += (p.h * .22 - o[1]) * kk; cx = t[0] + o[0]; cy = t[1] + o[1]; }
   p.x += (cx - p.hx - p.x) * k; p.y += (cy - p.hy - p.y) * k; p.a = wrap(p.a) * Math.exp(-dt * 6);
 }
