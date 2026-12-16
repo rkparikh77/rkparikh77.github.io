@@ -255,7 +255,7 @@ const POSE = {
   cheer: {Left_Shoulder_Pitch: -2.8, Right_Shoulder_Pitch: -2.8, Left_Shoulder_Roll: -1.1, Right_Shoulder_Roll: 1.1}};
 const BOT = (() => {
   const R = mkT1(), holder = new THREE.Group(); R.root.rotation.x = -Math.PI / 2; holder.add(R.root); scene.add(holder);
-  return {R, holder, trunk: R.frame('Trunk'), x: 0, z: BZ, yaw: -Math.PI / 2, f: 0, walk: 0, moving: false, mode: 'roam', sit: 0, cheer: 0, typed: 0, t: 0, t0: 0, n: 0, done: 0,
+  return {R, holder, trunk: R.frame('Trunk'), x: 0, z: BZ, yaw: -Math.PI / 2, f: 0, walk: 0, moving: false, mode: 'roam', sit: 0, cheer: 0, typed: 0, hold: 0, t: 0, t0: 0, n: 0, done: 0,
     hy: 0, hp: 0, top1: 1, seat1: .3, q: {}};
 })();
 const qy = new THREE.Quaternion(), qI = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1), bbox = new THREE.Box3();
@@ -312,7 +312,7 @@ function botStep(B, dt) {
     tx = seatX; tz = seatZ; vmax = .75; rest = Math.PI; // runs; sits side-on, facing the desk
     const there = Math.hypot((tx - B.x) / K, tz - B.z) < .02;
     B.sit += ((there ? 1 : 0) - B.sit) * k;
-    if (B.sit > .9 && !GO) { B.typed = Math.min(CMD.length, B.typed + dt * 40); const l = '$ ' + CMD.slice(0, Math.floor(B.typed)); if (l !== term.lines[term.lines.length - 1]) { term.lines[term.lines.length - 1] = l; term.dirty = true; } }
+    if (B.sit > .9 && !GO && now > B.hold) { B.typed = Math.min(CMD.length, B.typed + dt * 28); const l = '$ ' + CMD.slice(0, Math.floor(B.typed)); if (l !== term.lines[term.lines.length - 1]) { term.lines[term.lines.length - 1] = l; term.dirty = true; } }
     if (!GO && (B.typed >= CMD.length || now - B.t0 > 4)) { GO = true; B.typed = CMD.length; B.n = pieces.filter(p => p.state !== 'home').length; say2('ik: damped least squares, 2 arms', `fallen: ${B.n} letter${B.n > 1 ? 's' : ''}`); } // 4 s: the arms never wait long for it
     if (!GO) msg = 'Fallen objects detected';
     if (GO && !messy && !ARMS.some(A => A.busy)) { B.mode = 'cheer'; B.t = 0; say2(`name restored in ${(now - B.t0).toFixed(1)} s`, '$ '); }
@@ -424,14 +424,14 @@ measure();
 addEventListener('resize', () => { clearTimeout(measure.t); measure.t = setTimeout(measure, 120); });
 requestAnimationFrame(t => { last = t; frame(t); });
 canvas.classList.add('on'); root.dataset.robots = Math.round(performance.now());
-// open mid-story: the 'a' of Rahil and the 'r' of Parikh already lie on the floor and the humanoid is at its desk,
-// so it only has to type the command and the arms are at work about a second after they appear
+// open mid-story: the 'a' and 'i' of Rahil and the 'k' of Parikh already lie on the floor and the humanoid sits at its
+// desk; once the robots have faded in it types the command, and on Enter the arms start (about 1.6 s after they appear)
 const opening = () => {
   if (!on) return;
-  Object.assign(BOT, {x: desk.position.x * K, z: desk.position.z, sit: 1, yaw: Math.PI});
-  knock(pieces[1], -500, -300); knock(pieces[7], 600, -250);
-  for (let t = 0; t < 4; t += 1 / 60) [pieces[1], pieces[7]].forEach(p => fall(p, 1 / 60)); // let them land before the first frame
-  [pieces[1], pieces[7]].forEach(draw); lastMess = -9;
+  Object.assign(BOT, {x: desk.position.x * K, z: desk.position.z, sit: 1, yaw: Math.PI, hold: now + .8}); // .8 s: the fade-in
+  const fallen = [pieces[1], pieces[3], pieces[9]]; knock(fallen[0], -500, -300); knock(fallen[1], -300, -350); knock(fallen[2], 600, -250);
+  for (let t = 0; t < 4; t += 1 / 60) fallen.forEach(p => fall(p, 1 / 60)); // let them land before the first frame
+  fallen.forEach(draw); lastMess = -9;
 };
 opening();
 window.__home = () => ({on, K: Math.round(K), ik: IKCHECK, arms: ARMS.map(A => ({busy: A.busy, q: A.q.map(v => +v.toFixed(2)), pose: A.pose})),
