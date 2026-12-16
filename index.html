@@ -84,9 +84,16 @@ nav a.cv{color:var(--blue)}
 // asked for less motion. Their models are not fetched until then.
 const gl = document.createElement('canvas'), ok = gl.getContext('webgl2') || gl.getContext('webgl');
 const room = () => innerWidth >= 1000 && innerHeight >= 640;
+// Everything home.js needs is asked for at once, so nothing waits on the file that names it.
+const cdn = 'https://cdn.jsdelivr.net/npm/three@0.170.0/', link = (rel, href, as) => document.head.append(Object.assign(document.createElement('link'), {rel, href, crossOrigin: 'anonymous', ...as && {as}}));
+const start = () => {
+  ['/models/panda.json', '/models/panda.bin', '/models/t1.json', '/models/t1.bin', '/t1walk.json'].forEach(f => link('preload', f, 'fetch'));
+  [cdn + 'build/three.module.js', cdn + 'examples/jsm/environments/RoomEnvironment.js', cdn + 'examples/jsm/utils/BufferGeometryUtils.js', '/robots.js'].forEach(f => link('modulepreload', f));
+  import('/home.js');
+};
 if (ok && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  if (room()) import('/home.js');
-  else addEventListener('resize', function wait() { if (room()) { removeEventListener('resize', wait); import('/home.js'); } });
+  if (room()) start();
+  else addEventListener('resize', function wait() { if (room()) { removeEventListener('resize', wait); start(); } });
 }
 </script>
 </body>

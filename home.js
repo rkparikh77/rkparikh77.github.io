@@ -14,6 +14,10 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {loadRobot} from './robots.js';
 
+// the robot files are the bulk of the page (about 1.4 MB): ask for them first, wait for them only once the room is up
+const paint = new THREE.MeshPhysicalMaterial({vertexColors: true, roughness: .42, clearcoat: .45, clearcoatRoughness: .3});
+const robots = Promise.all([loadRobot('panda', paint), loadRobot('t1', paint, .8), fetch('/t1walk.json').then(r => r.json())]);
+
 const root = document.documentElement, canvas = document.getElementById('arms'), note = document.getElementById('note'), say = document.getElementById('say');
 const pieces = [...document.querySelectorAll('h1 .p')].map(el => ({el, hx: 0, hy: 0, w: 0, h: 0, x: 0, y: 0, a: 0, vx: 0, vy: 0, va: 0, state: 'home', side: -1, rest: 0, claim: null}));
 
@@ -25,9 +29,6 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const key = new THREE.DirectionalLight(0xfff4e8, 2.6); key.position.set(-.5, .9, .8); scene.add(key);
 const fill = new THREE.DirectionalLight(0xbcd2ff, .6); fill.position.set(.8, -.2, .5); scene.add(fill);
 
-const paint = new THREE.MeshPhysicalMaterial({vertexColors: true, roughness: .42, clearcoat: .45, clearcoatRoughness: .3});
-const [mkPanda, mkT1, WALK] = await Promise.all([loadRobot('panda', paint), loadRobot('t1', paint, .8),
-  fetch('/t1walk.json').then(r => r.json())]);
 
 // ---------- the room (drawn behind the text by its own renderer) ----------
 const back = new THREE.WebGLRenderer({canvas: document.getElementById('world'), antialias: true});
@@ -99,7 +100,7 @@ const blobs = [];
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   const sm = new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, fog: false});
-  for (const r of [.3, .3, .13]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), sm); b.scale.set(r, 1, r * .6); b.position.y = .006; world.add(b); blobs.push(b); }
+  for (const r of [.3, .3, .13]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), sm); b.scale.set(r, 1, r * .6); b.position.y = .006; b.visible = false; world.add(b); blobs.push(b); }
 }
 
 // ---------- geometry of the page ----------
@@ -109,6 +110,37 @@ const ext = p => Math.abs(Math.cos(p.a)) * p.h / 2 + Math.abs(Math.sin(p.a)) * p
 const X = p => p.hx + p.x, Y = p => p.hy + p.y;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const ease = u => u * u * u * (u * (u * 6 - 15) + 10); // minimum jerk
+
+// ---------- camera ----------
+// The eye stands EYE.d in front of the page plane (z = 0) and its frustum is cut so that plane fills the window at
+// K px per metre, wherever the eye is. Moving the eye a little with the pointer shifts the room behind the page
+// (parallax) while everything in the plane, the hands and the letters, stays put.
+const EYE = {d: 3.2, x: 0, y: 0, ox: 0, oy: 0};
+function view() {
+  const n = .1, s = n / EYE.d; EYE.x = W / 2 / K + EYE.ox; EYE.y = .4 * H / K + EYE.oy;
+  cam.position.set(EYE.x, EYE.y, EYE.d); cam.updateMatrixWorld();
+  cam.projectionMatrix.makePerspective(-EYE.x * s, (W / K - EYE.x) * s, (H / K - EYE.y) * s, -EYE.y * s, n, 120);
+  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+}
+const show = () => { back.render(world, cam); renderer.render(scene, cam); };
+
+// the window and the room: everything that does not need the robots
+function layout() {
+  W = innerWidth; H = innerHeight;
+  pieces.forEach(p => { p.el.style.transform = ''; p.x = p.y = p.a = 0; p.state = 'home'; p.claim = null; });
+  const r = pieces.map(p => p.el.getBoundingClientRect()), nm = document.querySelector('h1').getBoundingClientRect(), cy = nm.top + nm.height / 2;
+  pieces.forEach((p, i) => { p.w = r[i].width; p.h = r[i].height; p.hx = r[i].left + p.w / 2; p.hy = r[i].top + p.h / 2; p.side = p.hx < W / 2 ? -1 : 1; });
+  // one metre is K px: sized so a Panda standing 0.13 m in from a bottom corner reaches the middle of the name
+  K = 900; for (let i = 0; i < 8; i++) K = Math.hypot(W / 2 - .13 * K, H - FLOOR - cy - .36 * K) / .7;
+  on = W >= 1000 && H >= 640 && K < H * 1.25; // smaller, and the arms would rest on the links
+  root.classList.toggle('arms', on); canvas.style.visibility = back.domElement.style.visibility = on ? '' : 'hidden';
+  renderer.setSize(W, H, false); back.setSize(W, H, false); land.position.set(W / 2 / K, FLOOR / K, 0); EYE.ox = EYE.oy = 0; view();
+}
+
+// the room goes up as soon as three.js is in; the robots join it when their files are
+await document.fonts.ready; // letters are measured in the page's own face
+layout(); back.render(world, cam); root.dataset.room = Math.round(performance.now());
+const [mkPanda, mkT1, WALK] = await robots;
 
 // ===================================================================================
 // Arms: Franka Panda, working in its own sagittal plane (joints 2, 4, 6), which is the page. The hand's pose in
@@ -347,30 +379,10 @@ addEventListener('pointermove', e => {
 }, {passive: true});
 addEventListener('pointerdown', e => { if (on) pieces.forEach(p => { if (hit(p, e.clientX, e.clientY)) { const dx = X(p) - e.clientX; knock(p, dx * 14, -500); } }); });
 
-// ---------- camera ----------
-// The eye stands EYE.d in front of the page plane (z = 0) and its frustum is cut so that plane fills the window at
-// K px per metre, wherever the eye is. Moving the eye a little with the pointer shifts the room behind the page
-// (parallax) while everything in the plane, the hands and the letters, stays put.
-const EYE = {d: 3.2, x: 0, y: 0, ox: 0, oy: 0};
-function view() {
-  const n = .1, s = n / EYE.d; EYE.x = W / 2 / K + EYE.ox; EYE.y = .4 * H / K + EYE.oy;
-  cam.position.set(EYE.x, EYE.y, EYE.d); cam.updateMatrixWorld();
-  cam.projectionMatrix.makePerspective(-EYE.x * s, (W / K - EYE.x) * s, (H / K - EYE.y) * s, -EYE.y * s, n, 120);
-  cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-}
-const show = () => { back.render(world, cam); renderer.render(scene, cam); };
 
 // ---------- layout ----------
 function measure() {
-  W = innerWidth; H = innerHeight;
-  pieces.forEach(p => { p.el.style.transform = ''; p.x = p.y = p.a = 0; p.state = 'home'; p.claim = null; });
-  const r = pieces.map(p => p.el.getBoundingClientRect()), nm = document.querySelector('h1').getBoundingClientRect(), cy = nm.top + nm.height / 2;
-  pieces.forEach((p, i) => { p.w = r[i].width; p.h = r[i].height; p.hx = r[i].left + p.w / 2; p.hy = r[i].top + p.h / 2; p.side = p.hx < W / 2 ? -1 : 1; });
-  // one metre is K px: sized so a Panda standing 0.13 m in from a bottom corner reaches the middle of the name
-  K = 900; for (let i = 0; i < 8; i++) K = Math.hypot(W / 2 - .13 * K, H - FLOOR - cy - .36 * K) / .7;
-  on = W >= 1000 && H >= 640 && K < H * 1.25; // smaller, and the arms would rest on the links
-  root.classList.toggle('arms', on); note.hidden = !on; still = 0; canvas.style.visibility = back.domElement.style.visibility = on ? '' : 'hidden';
-  renderer.setSize(W, H, false); back.setSize(W, H, false); land.position.set(W / 2 / K, FLOOR / K, 0); EYE.ox = EYE.oy = 0; view();
+  layout(); still = 0; note.hidden = !on; blobs.forEach(b => b.visible = true);
   ARMS.forEach(A => { A.holder.position.set(A.side < 0 ? .13 : W / K - .13, FLOOR / K, 0); A.queue.length = 0; A.seg = null; A.busy = false; A.piece = null; A.rested = true; A.pose = {...REST}; A.open = 1; ik(A, REST, 60); A.pq = [...A.q]; A.pd = [0, 0, 0]; });
   ARMS.forEach((A, i) => blobs[i].position.set(A.holder.position.x, FLOOR / K + .006, -.02));
   // the humanoid: as tall as the gap under the links allows (it stands a little way back, so perspective shrinks it)
@@ -408,11 +420,10 @@ function advance(dt) { // one step of everything that moves; also driven directl
   });
 }
 
-await document.fonts.ready; // letters are measured in the page's own face
 measure();
 addEventListener('resize', () => { clearTimeout(measure.t); measure.t = setTimeout(measure, 120); });
 requestAnimationFrame(t => { last = t; frame(t); });
-canvas.classList.add('on');
+canvas.classList.add('on'); root.dataset.robots = Math.round(performance.now());
 // open by throwing two letters off, so the page shows what it does
 setTimeout(() => { if (on) { knock(pieces[1], -500, -300); knock(pieces[9], 700, -200); } }, 1400);
 window.__home = () => ({on, K: Math.round(K), ik: IKCHECK, arms: ARMS.map(A => ({busy: A.busy, q: A.q.map(v => +v.toFixed(2)), pose: A.pose})),
