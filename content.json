@@ -593,6 +593,20 @@
    ]
   },
   {
+   "id": "40",
+   "title": "RACING LINE, MPC AND LIDAR LOCALISATION FOR A SIMULATED RACE CAR (ROBORACER-STACK)",
+   "date": "DEC 2026",
+   "desc": "A planning, control and localisation stack for the 1/10-scale car in RoboRacer Sim (MuJoCo). A minimum-curvature racing line and friction-ellipse speed profile cut the lap from 124.40 s (shipped controller) to 89.92 s at the stock speed cap; with the cap raised to 8 m/s, a linear time-varying MPC (median solve 0.73 ms against a 20 ms control period) laps in 58.14 s. A particle filter on the car's 2-D lidar, gyro and wheel speed copes with 30 m stretches where the lidar sees almost nothing: driving on its own estimate, the car laps with no off-track frame at 6.0 and 7.0 m/s^2 on 24 of 24 runs. At 8.5 it fails at one lidar-sparse corner; two fixes I tried did not work, and I report that. Predictions registered before every run. Simulation only; independent, not endorsed by RoboRacer or F1TENTH.",
+   "tech": [
+    "MODEL PREDICTIVE CONTROL",
+    "PARTICLE FILTER",
+    "LIDAR LOCALISATION",
+    "MUJOCO",
+    "PRE-REGISTRATION"
+   ],
+   "repo": "https://github.com/rkparikh77/roboracer-stack"
+  },
+  {
    "id": "34",
    "title": "WHERE A PHYSICS SIMULATOR MATCHES TEXTBOOK MECHANICS, SETTING BY SETTING (SIMBREAK)",
    "date": "DEC 2026",
