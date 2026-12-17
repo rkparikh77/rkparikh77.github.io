@@ -96,6 +96,17 @@ section.ch{padding:clamp(80px,11vw,150px) max(22px,calc((100vw - 1180px)/2))}
 .ch .lede{font-size:clamp(19px,1.9vw,24px);line-height:1.38;color:var(--ink2);max-width:720px;margin:0 0 40px;letter-spacing:-.02em}
 .ch.dark .lede{color:#a1a1a6}
 .ch .lede b{color:var(--ink);font-weight:600}
+.explode{position:relative}
+.explode .parts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 28px;font-size:15px;color:#a1a1a6}
+.explode .parts b{color:#f5f5f7;font-weight:600;margin-right:6px}
+.explode canvas{display:none}
+.explode.on{height:300svh}
+.explode.on .stick{position:sticky;top:48px;height:calc(100svh - 48px)}
+.explode.on canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.explode.on .parts{display:block}
+.explode.on .parts li{position:absolute;left:0;top:0;white-space:nowrap;font-size:14px;padding:0 0 6px;border-bottom:1px solid rgba(255,106,26,.7);opacity:0;transition:opacity .25s;will-change:transform}
+.explode.on .parts li span{color:var(--acc)}
+.explode.on.lab .parts li{opacity:1}
 /* performance */
 .perf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
 .perf div{padding:28px 24px 0 0}
@@ -302,6 +313,24 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
  <div class="perf" id="metrics"></div>
 </section>
 
+<section class="ch dark" id="anatomy">
+ <h2>Inside a Franka Panda.</h2>
+ <p class="lede">The arm that tidies the home page, taken apart: seven revolute joints and a two-finger gripper. Scroll and it comes apart, then goes back together. Joint ranges are from the MuJoCo Menagerie model.</p>
+ <div class="explode" id="explode"><div class="stick"><canvas aria-hidden="true"></canvas>
+  <ol class="parts">
+   <li data-body="link0"><b>Base</b> bolted to the table</li>
+   <li data-body="link1" data-joint="joint1"><b>Joint 1</b> shoulder yaw · <span>±166°</span></li>
+   <li data-body="link2" data-joint="joint2"><b>Joint 2</b> shoulder pitch · <span>±101°</span></li>
+   <li data-body="link3" data-joint="joint3"><b>Joint 3</b> upper-arm roll · <span>±166°</span></li>
+   <li data-body="link4" data-joint="joint4"><b>Joint 4</b> elbow · <span>−176° to −4°</span></li>
+   <li data-body="link5" data-joint="joint5"><b>Joint 5</b> forearm roll · <span>±166°</span></li>
+   <li data-body="link6" data-joint="joint6"><b>Joint 6</b> wrist pitch · <span>−1° to 215°</span></li>
+   <li data-body="link7" data-joint="joint7"><b>Joint 7</b> flange roll · <span>±166°</span></li>
+   <li data-body="hand"><b>Hand</b> parallel gripper</li>
+   <li data-body="left_finger" data-joint="finger_joint1"><b>Fingers</b> sliding · <span>0–40 mm</span> each</li>
+  </ol></div></div>
+</section>
+
 <section class="ch alt" id="figures">
  <h2>The research, in figures.</h2>
  <p class="lede">Research at Penn, and the production work before it: <b>whole-body control through contact</b>, perception that moves with the gait, the gap between reward and behaviour, planning inside a learned model, navigation for a wheeled-legged robot, and control software in daily use.</p>
@@ -361,6 +390,12 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
 <footer><span>© 2026 Rahil Parikh</span><span>ANYmal-C gait replayed from a recorded Isaac Lab rollout. World-model frames from held-out episodes.</span></footer>
 <script src="/content.js"></script>
 <script type="module" src="/stage.js"></script>
+<script type="module">
+// The Panda taken apart (explode.js): only with WebGL, room for the labels and motion allowed; otherwise the parts
+// stay a plain list.
+if (document.createElement('canvas').getContext('webgl2') && matchMedia('(min-width: 760px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect(); import('/explode.js').catch(e => console.error(e)); } }, {rootMargin: '1000px'}).observe(document.getElementById('anatomy'));
+</script>
 <script type="module">
 // Projects in zero gravity (orbit.js): only with WebGL, a mouse or trackpad, a wide window and motion allowed;
 // fetched when the Projects chapter comes near. Everyone else gets the list alone, which is always there.
