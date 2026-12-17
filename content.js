@@ -18,7 +18,7 @@ const LEVEL = {EXPERT:.95, ADVANCED:.8, INTERMEDIATE:.6};
 const NAMES = {clip2contact:'CLIP2CONTACT',gazegait:'GazeGait',kuairec:'KuaiRec',mpc:'MPC',rl:'RL',ai:'AI',llm:'LLM',lora:'LoRA',vita:'VITA',huron:'HURON',motionmd:'MotionMD',cfr:'CFR',ml:'ML',pong:'Pong','6b':'6B',ros:'ROS',ros2:'ROS2',nasa:'NASA',uav:'UAV',slam:'SLAM',ekf:'EKF',vit:'ViT',cnn:'CNN',gpu:'GPU',cuda:'CUDA',api:'API',llms:'LLMs',ppo:'PPO',xlab:'xLAB',modlab:'ModLab',isaac:'Isaac',lab:'Lab',g1:'G1',anymal:'ANYmal'};
 const label = t => { const s = t.toLowerCase().replace(/[a-z0-9]+/g, w => NAMES[w] || w); return s.charAt(0).toUpperCase() + s.slice(1); };
 const bus = new EventTarget();
-window.SITE = {bus, CAT, catOf, TARGET, ready:null};
+window.SITE = {bus, CAT, catOf, TARGET, label, ready:null};
 
 window.SITE.ready = fetch('/content.json').then(r => r.json()).then(C => {
  window.SITE.C = C;

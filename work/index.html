@@ -116,6 +116,11 @@ section.ch{padding:clamp(80px,11vw,150px) max(22px,calc((100vw - 1180px)/2))}
 .stats.light b{color:var(--ink)}.stats.light span{color:var(--ink2)}.stats.light{gap:28px;margin-top:auto}
 .dream small{display:block;font-size:12px;color:var(--ink2);margin-top:6px}
 /* systems */
+.orbit{position:relative;height:min(80svh,760px);margin:0 0 64px;border-radius:var(--r);overflow:hidden;background:#0b0b0f;opacity:0;transition:opacity .8s}
+.orbit.on{opacity:1}
+.orbit canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.orbit p{position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px 22px;font-size:12px;color:#a1a1a6;text-align:center;pointer-events:none}
+.orbit button{pointer-events:auto;font:inherit;color:#f5f5f7;background:none;border:0;padding:12px 8px;margin:-12px 0;text-decoration:underline;cursor:pointer}
 .group{font-size:28px;font-weight:600;letter-spacing:-.025em;margin:56px 0 20px}.group:first-child{margin-top:0}
 .facts{margin:-6px 26px 20px;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:14px}
 .facts div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px}
@@ -313,6 +318,8 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
 <section class="ch" id="systems">
  <h2>Projects.</h2>
  <p class="lede">All 25 projects, from humanoid MPC to an emoticon compiler. The featured robotics work says what was mine, what it achieved and where it stops. Select a card for the full write-up and links.</p>
+ <div class="orbit" id="orbit" hidden><canvas aria-hidden="true"></canvas>
+  <p class="mono">Drag a card: it is cloth. Click one to read it below. Booster T1 model from MuJoCo Menagerie, posed by hand. <button id="orbitPause" type="button">Pause</button></p></div>
  <div id="index"></div>
 </section>
 
@@ -354,5 +361,12 @@ footer{background:var(--alt);color:var(--ink2);font-size:12px;padding:22px max(2
 <footer><span>© 2026 Rahil Parikh</span><span>ANYmal-C gait replayed from a recorded Isaac Lab rollout. World-model frames from held-out episodes.</span></footer>
 <script src="/content.js"></script>
 <script type="module" src="/stage.js"></script>
+<script type="module">
+// Projects in zero gravity (orbit.js): only with WebGL, a mouse or trackpad, a wide window and motion allowed;
+// fetched when the Projects chapter comes near. Everyone else gets the list alone, which is always there.
+const o = document.getElementById('orbit'), gl = document.createElement('canvas').getContext('webgl2');
+if (gl && matchMedia('(pointer: fine) and (min-width: 900px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect(); o.hidden = false; import('/orbit.js').catch(e => { console.error(e); o.hidden = true; }); } }, {rootMargin: '800px'}).observe(document.getElementById('systems'));
+</script>
 </body>
 </html>
